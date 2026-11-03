@@ -57,7 +57,9 @@ def resolve_llm(model: str | None, provider: str | None) -> tuple[str, str]:
     if provider is None:
         provider = infer_provider(model) if model else DEFAULT_LLM_PROVIDER
     if provider not in DEFAULT_LLM_MODELS:
-        raise ValueError(f"Unknown LLM provider {provider!r}; choose from {sorted(DEFAULT_LLM_MODELS)}.")
+        raise ValueError(
+            f"Unknown LLM provider {provider!r}; choose from {sorted(DEFAULT_LLM_MODELS)}."
+        )
     return provider, model or DEFAULT_LLM_MODELS[provider]
 
 

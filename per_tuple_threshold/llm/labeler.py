@@ -128,15 +128,23 @@ class CachedLabeler:
                 if "429" in str(exc) or "rate" in str(exc).lower():
                     delay = max(delay, 8)
                 time.sleep(delay)
-        raise RuntimeError(f"LLM labeling failed after {MAX_ATTEMPTS} attempts: {last_error}") from last_error
+        raise RuntimeError(
+            f"LLM labeling failed after {MAX_ATTEMPTS} attempts: {last_error}"
+        ) from last_error
 
 
-def label_all(jobs: Iterable[LabelJob], labeler: CachedLabeler, workers: int) -> dict[Hashable, str]:
+def label_all(
+    jobs: Iterable[LabelJob], labeler: CachedLabeler, workers: int
+) -> dict[Hashable, str]:
     """Label ``(key, prompt, kind)`` jobs in parallel, de-duplicated by key."""
     unique: dict[Hashable, tuple[str, str]] = {}
     for key, prompt, kind in jobs:
         unique.setdefault(key, (prompt, kind))
-    logger.info("Labeling %d unique prompts (%d cached entries)", len(unique), len(labeler.cache))
+    logger.info(
+        "Labeling %d unique prompts (%d cached entries)",
+        len(unique),
+        len(labeler.cache),
+    )
     answers: dict[Hashable, str] = {}
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futures = {
@@ -146,6 +154,11 @@ def label_all(jobs: Iterable[LabelJob], labeler: CachedLabeler, workers: int) ->
         for done, future in enumerate(as_completed(futures), start=1):
             answers[futures[future]] = future.result()
             if done % 200 == 0 or done == len(futures):
-                logger.info("Labeled %d/%d, new API calls %d", done, len(futures), labeler.api_calls)
+                logger.info(
+                    "Labeled %d/%d, new API calls %d",
+                    done,
+                    len(futures),
+                    labeler.api_calls,
+                )
     labeler.flush()
     return answers

@@ -111,7 +111,9 @@ class TupleCalibration:
             text=payload["text"],
             cached_answer=payload["cached_answer"],
             threshold=ThresholdEstimate.from_dict(payload["threshold"]),
-            observations=tuple(Observation.from_dict(item) for item in payload["observations"]),
+            observations=tuple(
+                Observation.from_dict(item) for item in payload["observations"]
+            ),
         )
 
 

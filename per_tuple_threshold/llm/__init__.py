@@ -4,7 +4,12 @@ from per_tuple_threshold.llm.client import (
     infer_provider,
     make_client,
 )
-from per_tuple_threshold.llm.labeler import CachedLabeler, build_prompt, label_all, parse_label
+from per_tuple_threshold.llm.labeler import (
+    CachedLabeler,
+    build_prompt,
+    label_all,
+    parse_label,
+)
 
 __all__ = [
     "PROVIDERS",

@@ -11,7 +11,15 @@ from typing import Callable, Iterable
 from per_tuple_threshold.schema import Observation, TupleCalibration
 from per_tuple_threshold.serving import should_reuse
 
-HELD_OUT_GROUPS = ("paraphrase", "unrelated", "all")
+HELD_OUT_GROUPS = (
+    "paraphrase",
+    "intensity",
+    "should_reuse",
+    "should_not_reuse",
+    "opposite",
+    "unrelated",
+    "all",
+)
 
 ThresholdOf = Callable[[TupleCalibration], float | None]
 
@@ -33,13 +41,19 @@ def score_decisions(rows: Iterable[tuple[Observation, float | None]]) -> dict:
         "false_reuses": reuses - correct_reuses,
         "correct_rejects": correct_rejects,
         "precision": correct_reuses / reuses if reuses else None,
-        "decision_accuracy": (correct_reuses + correct_rejects) / decisions if decisions else None,
+        "decision_accuracy": (correct_reuses + correct_rejects) / decisions
+        if decisions
+        else None,
     }
 
 
-def score_rule(records: Iterable[TupleCalibration], threshold_of: ThresholdOf) -> dict[str, dict]:
+def score_rule(
+    records: Iterable[TupleCalibration], threshold_of: ThresholdOf
+) -> dict[str, dict]:
     """Score one rule on held-out observations, per category group."""
-    rows: dict[str, list[tuple[Observation, float | None]]] = {name: [] for name in HELD_OUT_GROUPS}
+    rows: dict[str, list[tuple[Observation, float | None]]] = {
+        name: [] for name in HELD_OUT_GROUPS
+    }
     for record in records:
         threshold = threshold_of(record)
         for obs in record.eval_observations():
@@ -55,7 +69,10 @@ def compare_rules(
 ) -> dict[str, dict[str, dict]]:
     """Return ``{group: {rule: score}}``."""
     by_rule = {name: score_rule(records, rule) for name, rule in rules.items()}
-    return {group: {name: by_rule[name][group] for name in rules} for group in HELD_OUT_GROUPS}
+    return {
+        group: {name: by_rule[name][group] for name in rules}
+        for group in HELD_OUT_GROUPS
+    }
 
 
 def sum_scores(scores: Iterable[dict]) -> dict:
@@ -64,10 +81,13 @@ def sum_scores(scores: Iterable[dict]) -> dict:
     for score in scores:
         for key in keys:
             total[key] += score[key]
-    total["precision"] = total["correct_reuses"] / total["reuses"] if total["reuses"] else None
+    total["precision"] = (
+        total["correct_reuses"] / total["reuses"] if total["reuses"] else None
+    )
     total["decision_accuracy"] = (
         (total["correct_reuses"] + total["correct_rejects"]) / total["decisions"]
-        if total["decisions"] else None
+        if total["decisions"]
+        else None
     )
     return total
 
@@ -76,5 +96,9 @@ def format_score(score: dict) -> str:
     """``reuses/decisions (false) precision`` for terminal tables."""
     if not score["decisions"]:
         return "-"
-    precision = "-" if score["precision"] is None else f"{score['precision'] * 100:.1f}%"
-    return f"{score['reuses']}/{score['decisions']} ({score['false_reuses']}) {precision}"
+    precision = (
+        "-" if score["precision"] is None else f"{score['precision'] * 100:.1f}%"
+    )
+    return (
+        f"{score['reuses']}/{score['decisions']} ({score['false_reuses']}) {precision}"
+    )

@@ -30,7 +30,9 @@ def label_key(predicate: Predicate, tuple_id: str, question: str) -> LabelKey:
     return (predicate.kind, tuple_id, question)
 
 
-def with_base_query(predicate: Predicate, variants: list[QueryVariant]) -> list[QueryVariant]:
+def with_base_query(
+    predicate: Predicate, variants: list[QueryVariant]
+) -> list[QueryVariant]:
     base = QueryVariant(
         name=CATEGORY_BASE,
         role=ROLE_FIT,
@@ -66,18 +68,22 @@ def calibrate_tuple(
     observations = []
     for query in queries:
         answer = answers[label_key(predicate, item.tuple_id, query.text)]
-        observations.append(Observation(
-            name=query.name,
-            role=query.role,
-            category=query.category,
-            question=query.text,
-            similarity=query.similarity,
-            target_similarity=query.target_similarity,
-            answer=answer,
-            match=answer == cached,
-        ))
+        observations.append(
+            Observation(
+                name=query.name,
+                role=query.role,
+                category=query.category,
+                question=query.text,
+                similarity=query.similarity,
+                target_similarity=query.target_similarity,
+                answer=answer,
+                match=answer == cached,
+            )
+        )
     fit = [obs for obs in observations if obs.role == ROLE_FIT]
-    threshold = estimate_threshold([obs.similarity for obs in fit], [int(obs.match) for obs in fit])
+    threshold = estimate_threshold(
+        [obs.similarity for obs in fit], [int(obs.match) for obs in fit]
+    )
     return TupleCalibration(
         tuple_id=item.tuple_id,
         summary=item.summary,

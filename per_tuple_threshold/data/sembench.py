@@ -75,4 +75,6 @@ def _lookup(reviews: ReviewIndex, movie_id: str, review_id: int) -> str:
     try:
         return reviews[(movie_id, review_id)]
     except KeyError as exc:
-        raise KeyError(f"Review not found in Reviews.csv: {movie_id}:{review_id}") from exc
+        raise KeyError(
+            f"Review not found in Reviews.csv: {movie_id}:{review_id}"
+        ) from exc

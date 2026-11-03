@@ -1,13 +1,13 @@
 """Run-directory layout and JSON serialisation.
 
-    <run_dir>/
-        run_config.json          settings of the calibrate stage
-        generated_pools.json     LLM-generated q' candidates per predicate
-        llm_cache.json           cached LLM(q', d) labels
-        calibration/<id>.json    per-tuple t(d), observations, held-out scores
-        calibration/metrics.json summary of all predicates (no per-tuple records)
-        prediction/<id>.json     g_theta predictions, margin, held-out scores
-        prediction/metrics.json  summary of all predicates
+<run_dir>/
+    run_config.json          settings of the calibrate stage
+    generated_pools.json     LLM-generated q' candidates per predicate
+    llm_cache.json           cached LLM(q', d) labels
+    calibration/<id>.json    per-tuple t(d), observations, held-out scores
+    calibration/metrics.json summary of all predicates (no per-tuple records)
+    document_embeddings.npz  tuple vectors for inference
+    per_query_prediction/    query-specific models, thresholds and metrics
 """
 
 from __future__ import annotations
@@ -19,8 +19,8 @@ from pathlib import Path
 from typing import Any
 
 from per_tuple_threshold.schema import (
-    PredicateCalibration,
     Predicate,
+    PredicateCalibration,
     QueryVariant,
     ThresholdEstimate,
     TupleCalibration,
@@ -30,7 +30,7 @@ RUN_CONFIG = "run_config.json"
 POOLS = "generated_pools.json"
 LABEL_CACHE = "llm_cache.json"
 CALIBRATION_DIR = "calibration"
-PREDICTION_DIR = "prediction"
+PREDICTION_DIR = "per_query_prediction"
 METRICS = "metrics.json"
 
 
@@ -49,7 +49,9 @@ def to_jsonable(value: Any) -> Any:
 def write_json(path: Path, payload: Any) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, indent=2, ensure_ascii=False, default=to_jsonable))
+    path.write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False, default=to_jsonable)
+    )
 
 
 def read_json(path: Path) -> Any:

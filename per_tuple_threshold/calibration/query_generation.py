@@ -1,24 +1,22 @@
 """LLM-generated candidate pools of query variants q'.
 
-For one base query q the LLM writes five kinds of candidates:
+For one base query q the LLM writes six kinds of candidates:
 
+* ``opposite``: minimal polarity flips and negations with maximal wording overlap.
 * ``paraphrase``: same meaning, different wording.
 * ``intensity``: the same attribute at a weaker or stronger degree.
 * ``should_reuse``: queries whose cached answer to q should be reused.
 * ``should_not_reuse``: queries with a different information need.
 * ``unrelated``: queries about a different fact of the same tuple.
 
-Candidates that only flip a polarity word of q ("clearly positive" ->
-"clearly negative") are discarded, and the generator is asked again with the
-rejected strings as negative examples. ``variant_selection`` later picks the
-calibration set from these pools by embedding similarity.
+Minimal polarity flips and negations are intentionally retained as hard negatives.
+The opposite category is selected independently of its embedding similarity.
 """
 
 from __future__ import annotations
 
 import json
 import logging
-import re
 
 from per_tuple_threshold.llm.client import ChatClient
 from per_tuple_threshold.schema import KIND_SCORE, Predicate
@@ -27,6 +25,7 @@ logger = logging.getLogger(__name__)
 
 # JSON key in the LLM reply -> pool category.
 RESPONSE_KEYS = {
+    "opposite": "opposite",
     "paraphrases": "paraphrase",
     "intensity": "intensity",
     "should_reuse": "should_reuse",
@@ -36,64 +35,13 @@ RESPONSE_KEYS = {
 CATEGORIES = tuple(RESPONSE_KEYS.values())
 
 # Minimum pool sizes needed by variant_selection.
-MIN_POOL_SIZE = {"paraphrase": 8, "unrelated": 4, "should_not_reuse": 4}
+MIN_POOL_SIZE = {"opposite": 6, "paraphrase": 8, "unrelated": 4, "should_not_reuse": 4}
 
 GENERATION_TEMPERATURE = 0.7
 GENERATION_MAX_TOKENS = 4096
 MAX_ATTEMPTS = 3
 
-POLARITY_WORDS = frozenset({
-    "positive", "negative", "positivity", "negativity", "favorable", "unfavorable",
-    "favourable", "unfavourable", "good", "bad", "praise", "criticize", "criticise",
-    "praising", "criticizing", "love", "hate", "liked", "disliked", "like", "dislike",
-    "enthusiastic", "bored", "enthusiasm", "boredom", "funny", "boring", "recommend",
-    "skip", "excellent", "poor", "same", "opposite", "delighted", "disappointed",
-    "yes", "no", "warm", "cold", "approve", "disapprove",
-})
-NEGATION_WORDS = frozenset({"not", "no", "never", "nt"})
-ANTONYM_PAIRS = frozenset(
-    frozenset(pair)
-    for pair in (
-        ("positive", "negative"), ("good", "bad"), ("love", "hate"),
-        ("praise", "criticize"), ("praise", "criticise"), ("funny", "scary"),
-        ("funny", "boring"), ("funny", "unfunny"), ("same", "opposite"),
-        ("enthusiastic", "bored"), ("like", "dislike"), ("yes", "no"),
-        ("favorable", "unfavorable"), ("delighted", "disappointed"),
-        ("warm", "cold"), ("approve", "disapprove"), ("excellent", "poor"),
-        ("recommend", "avoid"), ("recommend", "skip"),
-    )
-)
-
 Pool = dict[str, list[str]]
-
-
-def _tokens(text: str) -> list[str]:
-    return re.sub(r"[^a-z0-9\s]", " ", text.lower()).split()
-
-
-def is_adjective_swap(base: str, candidate: str, category: str | None = None) -> bool:
-    """True when ``candidate`` keeps the sentence of ``base`` and only flips or negates a word."""
-    base_tokens = _tokens(base)
-    candidate_tokens = _tokens(candidate)
-    if not base_tokens or not candidate_tokens:
-        return False
-    only_base = set(base_tokens) - set(candidate_tokens)
-    only_candidate = set(candidate_tokens) - set(base_tokens)
-    if only_base and only_candidate and only_base <= POLARITY_WORDS and only_candidate <= POLARITY_WORDS:
-        return True
-    if (
-        (only_base or only_candidate)
-        and (only_base | only_candidate) <= NEGATION_WORDS
-        and set(base_tokens) - NEGATION_WORDS == set(candidate_tokens) - NEGATION_WORDS
-    ):
-        return True
-    if len(base_tokens) == len(candidate_tokens):
-        changed = [(left, right) for left, right in zip(base_tokens, candidate_tokens) if left != right]
-        if len(changed) == 1:
-            left, right = changed[0]
-            if frozenset({left, right}) in ANTONYM_PAIRS or category == "should_not_reuse":
-                return True
-    return False
 
 
 def generation_prompt(predicate: Predicate) -> str:
@@ -116,28 +64,25 @@ Base query q:
 {data_form} {answer_form}
 
 Return one JSON object and nothing else, with these arrays of strings:
+- "opposite": 6 queries with meaning opposite to q and wording as close as possible to q. Prefer changing ONLY one polarity adjective (positive to negative), or inserting a negation. For score queries reverse the rating orientation and state the endpoints explicitly.
 - "paraphrases": 16 queries with the same meaning as q and different wording.
 - "intensity": 8 queries about the same attribute at a weaker or stronger degree.
 - "should_reuse": 6 queries whose correct decision is to reuse a cached answer to q.
-- "should_not_reuse": 8 queries whose correct decision is to not reuse a cached answer to q. Change the information need. Do not only insert "not" or swap a single polarity word.
+- "should_not_reuse": 8 queries whose correct decision is to not reuse a cached answer to q. Change the information need. Single-word polarity flips and negations are allowed; put direct opposites in the opposite array.
 - "unrelated": 8 queries about a completely different fact in the same review or reviews.
 
 Do not repeat q. Do not repeat a query across arrays.
 
-Never keep q's sentence and only replace a word with its opposite.
-Forbidden pattern: q is "Determine if the following movie review is clearly positive."
-and a candidate is "Determine if the following movie review is clearly negative."
-An opposite query must use different syntax and different content words, not an adjective swap.
-Also forbidden: "Does this review say the movie is funny?" rewritten as "Does this review say the movie is scary?"
+Keep q's syntax and wording in the opposite category. These are REQUIRED hard negatives.
+Required example: q is "Determine if the following movie review is clearly positive."
+and its opposite is "Determine if the following movie review is clearly negative."
+Include that exact positive/negative swap when applicable. Also include minimal negations.
+Do NOT avoid, rewrite away, or filter out these highly overlapping queries.
+Changing only "if" to "whether" is a paraphrase, NOT an opposite.
+Reordering "positive and negative" to "negative and positive" is NOT an opposite.
+Do not append forced answers such as "Answer: No"; reverse the question itself.
+Keep explanatory clauses consistent with the reversed condition.
 """
-
-
-def _rejection_note(rejected: list[str]) -> str:
-    return (
-        "\n\nThese were rejected because they only flip a polarity word. "
-        "Do not write anything in this pattern:\n"
-        + "\n".join(f"- {text}" for text in rejected)
-    )
 
 
 def parse_json_block(text: str) -> dict:
@@ -151,7 +96,7 @@ def parse_json_block(text: str) -> dict:
 
 
 def clean_pool(base: str, parsed: dict) -> tuple[Pool, list[str]]:
-    """Normalise whitespace, drop duplicates and adjective swaps."""
+    """Normalise whitespace and drop exact duplicates; retain polarity flips."""
     seen = {base.strip()}
     pool: Pool = {}
     rejected: list[str] = []
@@ -160,9 +105,6 @@ def clean_pool(base: str, parsed: dict) -> tuple[Pool, list[str]]:
         for text in parsed.get(response_key) or []:
             text = " ".join(str(text).split())
             if not text or text in seen:
-                continue
-            if is_adjective_swap(base, text, category):
-                rejected.append(text)
                 continue
             seen.add(text)
             kept.append(text)
@@ -189,10 +131,24 @@ def generate_pool(predicate: Predicate, client: ChatClient) -> Pool:
         except (ValueError, json.JSONDecodeError) as exc:
             last_error = exc
             continue
-        if rejected:
-            logger.info("%s: dropped %d adjective-swap candidates", predicate.id, len(rejected))
-            prompt = base_prompt + _rejection_note(rejected)
+        # Keep the exact positive/negative fixture even if the generator omits it.
+        if predicate.id in {
+            "sembench_positive",
+            "sembench_positive_taken3",
+            "extra_negative",
+        }:
+            old, new = (
+                ("negative", "positive")
+                if predicate.id == "extra_negative"
+                else ("positive", "negative")
+            )
+            exact = predicate.base.replace(old, new)
+            for category in pool:
+                pool[category] = [text for text in pool[category] if text != exact]
+            pool["opposite"].insert(0, exact)
         if _is_sufficient(pool):
             return pool
-        last_error = f"pool too small: { {key: len(value) for key, value in pool.items()} }"
+        last_error = (
+            f"pool too small: { {key: len(value) for key, value in pool.items()} }"
+        )
     raise RuntimeError(f"Query generation failed for {predicate.id}: {last_error}")

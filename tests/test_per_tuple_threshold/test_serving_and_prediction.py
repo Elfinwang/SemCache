@@ -3,11 +3,21 @@ import pytest
 
 from per_tuple_threshold.evaluation import score_decisions
 from per_tuple_threshold.llm.labeler import parse_label
-from per_tuple_threshold.pipeline.predict import split_tuples
 from per_tuple_threshold.prediction.margin import MAX_MARGIN, safety_margin
 from per_tuple_threshold.prediction.model import ThresholdPredictor, TrainingConfig
-from per_tuple_threshold.schema import KIND_SCORE, KIND_YES_NO, Observation, ThresholdEstimate, TupleCalibration
-from per_tuple_threshold.serving import PerTupleSemanticFilter, safe_threshold, should_reuse
+from per_tuple_threshold.prediction.splitting import split_tuples
+from per_tuple_threshold.schema import (
+    KIND_SCORE,
+    KIND_YES_NO,
+    Observation,
+    ThresholdEstimate,
+    TupleCalibration,
+)
+from per_tuple_threshold.serving import (
+    PerTupleSemanticFilter,
+    safe_threshold,
+    should_reuse,
+)
 
 
 def test_should_reuse():
@@ -22,8 +32,41 @@ def test_safe_threshold_clips():
     assert safe_threshold(None, 0.1) is None
 
 
+def test_checkpoint_round_trip_preserves_predictions_and_scaling(tmp_path):
+    x = np.array([[1.0, 2.0], [3.0, 5.0], [7.0, 9.0]], dtype=np.float32)
+    y = np.array([0.2, 0.5, 0.8], dtype=np.float32)
+    predictor = ThresholdPredictor(2, TrainingConfig(epochs=20))
+    predictor.fit(x, y)
+    expected = predictor.predict(x)
+    path = tmp_path / "threshold.pt"
+    predictor.save(path, metadata={"margin": 0.12, "feature_names": ["a", "b"]})
+    restored = ThresholdPredictor.load(path)
+    np.testing.assert_array_equal(restored.predict(x), expected)
+    assert restored.metadata["margin"] == 0.12
+    assert restored.config == predictor.config
+
+
+def test_vcache_replay_metrics_distinguish_decision_accuracy_and_output_agreement():
+    from per_tuple_threshold.prediction.evaluation import summarize
+
+    rows = [
+        {"reused": True, "match": True},
+        {"reused": True, "match": False},
+        {"reused": False, "match": False},
+        {"reused": False, "match": True},
+    ]
+    result = summarize(rows)
+    assert result["reuses"] == 2 and result["false_reuses"] == 1
+    assert result["precision"] == 0.5
+    assert result["decision_accuracy"] == 0.5
+    assert result["final_answer_agreement"] == 0.75
+    assert result["reference_calls"] == 2
+
+
 def test_filter_partitions_tuples():
-    decision = PerTupleSemanticFilter({"a": 0.3, "b": 0.7, "c": None}, margin=0.1).decide(0.5)
+    decision = PerTupleSemanticFilter(
+        {"a": 0.3, "b": 0.7, "c": None}, margin=0.1
+    ).decide(0.5)
     assert decision.reuse == ["a"]
     assert decision.recompute == ["b", "c"]
 
@@ -37,7 +80,12 @@ def test_safety_margin_quantile_and_cap():
 
 @pytest.mark.parametrize(
     ("text", "kind", "expected"),
-    [("YES", KIND_YES_NO, "YES"), ("no.", KIND_YES_NO, "NO"), ("4", KIND_SCORE, "4"), ("Score: 3", KIND_SCORE, "3")],
+    [
+        ("YES", KIND_YES_NO, "YES"),
+        ("no.", KIND_YES_NO, "NO"),
+        ("4", KIND_SCORE, "4"),
+        ("Score: 3", KIND_SCORE, "3"),
+    ],
 )
 def test_parse_label(text, kind, expected):
     assert parse_label(text, kind) == expected
@@ -53,12 +101,14 @@ def _observation(similarity, match):
 
 
 def test_score_decisions():
-    score = score_decisions([
-        (_observation(0.9, True), 0.5),
-        (_observation(0.9, False), 0.5),
-        (_observation(0.4, False), 0.5),
-        (_observation(0.4, True), 0.5),
-    ])
+    score = score_decisions(
+        [
+            (_observation(0.9, True), 0.5),
+            (_observation(0.9, False), 0.5),
+            (_observation(0.4, False), 0.5),
+            (_observation(0.4, True), 0.5),
+        ]
+    )
     assert score["reuses"] == 2
     assert score["false_reuses"] == 1
     assert score["correct_rejects"] == 1
@@ -67,7 +117,9 @@ def test_score_decisions():
 
 
 def _record(tuple_id):
-    return TupleCalibration(tuple_id, "", "", "YES", ThresholdEstimate(0.5, 1.0, None, "ok"), ())
+    return TupleCalibration(
+        tuple_id, "", "", "YES", ThresholdEstimate(0.5, 1.0, None, "ok"), ()
+    )
 
 
 def test_split_keeps_duplicates_together_and_is_seeded():

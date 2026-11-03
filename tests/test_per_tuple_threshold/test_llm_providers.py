@@ -3,7 +3,12 @@ import types
 
 import pytest
 
-from per_tuple_threshold.config import DEFAULT_LLM_MODELS, LLM_MODEL_ENV, LLM_PROVIDER_ENV, resolve_llm
+from per_tuple_threshold.config import (
+    DEFAULT_LLM_MODELS,
+    LLM_MODEL_ENV,
+    LLM_PROVIDER_ENV,
+    resolve_llm,
+)
 from per_tuple_threshold.llm.client import (
     PROVIDER_ANTHROPIC,
     PROVIDER_OPENAI,
@@ -32,11 +37,17 @@ def test_infer_provider(model, provider):
 
 
 def test_resolve_llm_defaults_to_anthropic():
-    assert resolve_llm(None, None) == (PROVIDER_ANTHROPIC, DEFAULT_LLM_MODELS[PROVIDER_ANTHROPIC])
+    assert resolve_llm(None, None) == (
+        PROVIDER_ANTHROPIC,
+        DEFAULT_LLM_MODELS[PROVIDER_ANTHROPIC],
+    )
 
 
 def test_resolve_llm_provider_only_uses_provider_default():
-    assert resolve_llm(None, PROVIDER_OPENAI) == (PROVIDER_OPENAI, DEFAULT_LLM_MODELS[PROVIDER_OPENAI])
+    assert resolve_llm(None, PROVIDER_OPENAI) == (
+        PROVIDER_OPENAI,
+        DEFAULT_LLM_MODELS[PROVIDER_OPENAI],
+    )
 
 
 def test_resolve_llm_infers_from_model_and_env(monkeypatch):
@@ -56,7 +67,9 @@ def _install_fake_openai(monkeypatch, captured):
         def create(self, **kwargs):
             captured.update(kwargs)
             message = types.SimpleNamespace(content="YES")
-            return types.SimpleNamespace(choices=[types.SimpleNamespace(message=message)])
+            return types.SimpleNamespace(
+                choices=[types.SimpleNamespace(message=message)]
+            )
 
     class OpenAI:
         def __init__(self, api_key, base_url):
@@ -73,7 +86,9 @@ def test_openai_client_reads_env_and_calls_chat_completions(monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
     monkeypatch.setenv("OPENAI_BASE_URL", "https://example.invalid/v1")
     client = make_client(PROVIDER_OPENAI, "gpt-4o-mini")
-    text = client.complete([{"role": "user", "content": "q"}], max_tokens=16, temperature=0)
+    text = client.complete(
+        [{"role": "user", "content": "q"}], max_tokens=16, temperature=0
+    )
     assert text == "YES"
     assert captured["api_key"] == "sk-test"
     assert captured["base_url"] == "https://example.invalid/v1"
@@ -98,14 +113,26 @@ def test_anthropic_client_reads_env(monkeypatch):
             return types.SimpleNamespace(content=[types.SimpleNamespace(text="NO")])
 
     class Anthropic:
-        def __init__(self, api_key, base_url):
+        def __init__(self, api_key, base_url, timeout, max_retries):
             captured["api_key"] = api_key
+            captured["timeout"] = timeout
+            captured["max_retries"] = max_retries
             self.messages = Messages()
 
-    monkeypatch.setitem(sys.modules, "anthropic", types.SimpleNamespace(Anthropic=Anthropic))
+    monkeypatch.setitem(
+        sys.modules, "anthropic", types.SimpleNamespace(Anthropic=Anthropic)
+    )
     monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "ak-test")
+    monkeypatch.setenv("LLM_REQUEST_TIMEOUT", "45")
     client = make_client(PROVIDER_ANTHROPIC, "claude-sonnet-4-5-20250929")
-    assert client.complete([{"role": "user", "content": "q"}], max_tokens=16, temperature=0) == "NO"
+    assert (
+        client.complete(
+            [{"role": "user", "content": "q"}], max_tokens=16, temperature=0
+        )
+        == "NO"
+    )
     assert captured["api_key"] == "ak-test"
+    assert captured["timeout"] == 45
+    assert captured["max_retries"] == 1
     assert captured["model"] == "claude-sonnet-4-5-20250929"

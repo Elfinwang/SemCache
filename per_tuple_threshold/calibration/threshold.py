@@ -23,8 +23,10 @@ from typing import Sequence
 
 import numpy as np
 
+from per_tuple_threshold.integrations.vcache import load_estimator
 from per_tuple_threshold.schema import ThresholdEstimate
-from vcache.vcache_policy.strategies.verified import _Algorithm
+
+_Algorithm = load_estimator()._Algorithm
 
 MIN_OBSERVATIONS = 6
 
@@ -32,7 +34,9 @@ MIN_OBSERVATIONS = 6
 _ESTIMATOR = _Algorithm(delta=0.01)
 
 
-def estimate_threshold(similarities: Sequence[float], labels: Sequence[int]) -> ThresholdEstimate:
+def estimate_threshold(
+    similarities: Sequence[float], labels: Sequence[int]
+) -> ThresholdEstimate:
     sims = np.asarray(similarities, dtype=float)
     y = np.asarray(labels, dtype=int)
     if len(sims) < MIN_OBSERVATIONS:
@@ -41,7 +45,9 @@ def estimate_threshold(similarities: Sequence[float], labels: Sequence[int]) -> 
         return ThresholdEstimate(None, None, None, "explore: single label class")
     t_hat, gamma, var_t = _ESTIMATOR._estimate_parameters(sims, y)
     if t_hat == -1:
-        return ThresholdEstimate(None, None, None, "explore: logistic regression failed")
+        return ThresholdEstimate(
+            None, None, None, "explore: logistic regression failed"
+        )
     var_t = float(var_t)
     return ThresholdEstimate(
         t_hat=float(t_hat),

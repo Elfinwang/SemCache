@@ -32,7 +32,9 @@ class ChatClient(Protocol):
     provider: str
     model: str
 
-    def complete(self, messages: Messages, max_tokens: int, temperature: float) -> str: ...
+    def complete(
+        self, messages: Messages, max_tokens: int, temperature: float
+    ) -> str: ...
 
 
 def _api_key(names: tuple[str, ...], provider: str) -> str:
@@ -52,6 +54,8 @@ class AnthropicChatClient:
         self._client = Anthropic(
             api_key=_api_key(ANTHROPIC_KEY_ENVS, self.provider),
             base_url=os.environ.get(ANTHROPIC_BASE_URL_ENV),
+            timeout=float(os.environ.get("LLM_REQUEST_TIMEOUT", "60")),
+            max_retries=1,
         )
 
     def complete(self, messages: Messages, max_tokens: int, temperature: float) -> str:
@@ -89,7 +93,11 @@ class OpenAIChatClient:
 
 
 def infer_provider(model: str) -> str:
-    return PROVIDER_OPENAI if model.lower().startswith(_OPENAI_MODEL_PREFIXES) else PROVIDER_ANTHROPIC
+    return (
+        PROVIDER_OPENAI
+        if model.lower().startswith(_OPENAI_MODEL_PREFIXES)
+        else PROVIDER_ANTHROPIC
+    )
 
 
 def make_client(provider: str, model: str) -> ChatClient:

@@ -37,11 +37,14 @@ class PerTupleSemanticFilter:
     def __init__(self, thresholds: Mapping[str, float | None], margin: float = 0.0):
         self.margin = margin
         self.thresholds = {
-            tuple_id: safe_threshold(value, margin) for tuple_id, value in thresholds.items()
+            tuple_id: safe_threshold(value, margin)
+            for tuple_id, value in thresholds.items()
         }
 
     def decide(self, similarity: float) -> ReuseDecision:
         reuse, recompute = [], []
         for tuple_id, threshold in self.thresholds.items():
-            (reuse if should_reuse(similarity, threshold) else recompute).append(tuple_id)
+            (reuse if should_reuse(similarity, threshold) else recompute).append(
+                tuple_id
+            )
         return ReuseDecision(reuse=reuse, recompute=recompute)

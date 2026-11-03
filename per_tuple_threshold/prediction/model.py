@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -11,9 +12,9 @@ import torch.nn as nn
 
 @dataclass(frozen=True)
 class TrainingConfig:
-    hidden_dim: int = 16
+    hidden_dim: int = 32
     epochs: int = 400
-    learning_rate: float = 0.01
+    learning_rate: float = 0.001
     weight_decay: float = 1e-2
     seed: int = 0
 
@@ -42,6 +43,7 @@ class ThresholdPredictor:
         self.mean: np.ndarray | None = None
         self.std: np.ndarray | None = None
         self.model: ThresholdNet | None = None
+        self.metadata: dict = {}
 
     def _scale(self, features: np.ndarray) -> torch.Tensor:
         return torch.tensor((features - self.mean) / self.std, dtype=torch.float32)
@@ -78,13 +80,35 @@ class ThresholdPredictor:
             predicted = self.model(self._scale(features)).numpy()
         return np.clip(predicted, 0.0, 1.0)
 
-    def leave_one_out(self, features: np.ndarray, thresholds: np.ndarray) -> np.ndarray:
-        """Prediction for each training tuple from a model trained without it."""
-        held_out = np.zeros(len(thresholds), dtype=np.float32)
-        for index in range(len(thresholds)):
-            mask = np.ones(len(thresholds), dtype=bool)
-            mask[index] = False
-            fold = ThresholdPredictor(self.input_dim, self.config)
-            fold.fit(features[mask], thresholds[mask])
-            held_out[index] = fold.predict(features[index : index + 1])[0]
-        return held_out
+    def save(self, path: str | Path, metadata: dict | None = None) -> None:
+        """Persist weights and preprocessing together for reproducible inference."""
+        if self.model is None:
+            raise RuntimeError("Fit the predictor before saving it.")
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        torch.save(
+            dict(
+                format_version=1,
+                input_dim=self.input_dim,
+                config=asdict(self.config),
+                state_dict=self.model.state_dict(),
+                mean=torch.from_numpy(self.mean.copy()),
+                std=torch.from_numpy(self.std.copy()),
+                metadata=metadata or self.metadata,
+            ),
+            path,
+        )
+
+    @classmethod
+    def load(cls, path: str | Path) -> "ThresholdPredictor":
+        payload = torch.load(path, map_location="cpu", weights_only=True)
+        if payload["format_version"] != 1:
+            raise ValueError("Unsupported threshold predictor checkpoint version")
+        result = cls(payload["input_dim"], TrainingConfig(**payload["config"]))
+        result.mean = payload["mean"].numpy().copy()
+        result.std = payload["std"].numpy().copy()
+        result.model = ThresholdNet(result.input_dim, result.config.hidden_dim)
+        result.model.load_state_dict(payload["state_dict"])
+        result.model.eval()
+        result.metadata = payload["metadata"]
+        return result
