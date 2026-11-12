@@ -1,0 +1,21 @@
+query_id,query_text
+A1,The post asks for technical help with computer hardware.
+A4,The post asks for help with Macintosh hardware.
+A5,The post describes a hardware problem the author is experiencing.
+B1,The post offers an item for sale.
+B3,The post mentions a specific price in dollars.
+B5,The post is looking to buy something rather than to sell something.
+C5,The post is about sports.
+C2,The post discusses a professional baseball team.
+D1,The post argues about politics.
+D2,The post argues about gun control policy.
+D4,The post argues about religion.
+E1,The author of the post is frustrated or angry.
+E2,The post contains a question.
+F1,The post discusses medicine or health.
+F3,The post discusses space or astronomy.
+F4,The post discusses cryptography or encryption.
+G1,The post mentions an operating system.
+G2,The post mentions Microsoft Windows.
+G4,The post discusses software rather than hardware.
+H3,The post is about a motor vehicle.

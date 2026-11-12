@@ -25,6 +25,15 @@ Reliable and Efficient Semantic Prompt Caching
 
 vCache is the first semantic prompt cache that guarantees user-defined error rate bounds. Semantic caching reduces LLM latency and cost by returning cached model responses for semantically similar prompts (not just exact matches). vCache replaces static thresholds with **online-learned, embedding-specific decision boundaries**—no manual fine-tuning required. This enables reliable cached response reuse across any embedding model or workload.
 
+## Query–tuple embedding research pipeline
+
+The optional [query–tuple JevEmbed experiment](per_tuple_threshold/joint/README.md)
+compares original and fine-tuned request embeddings, a shared per-query
+threshold, and predicted per-document thresholds. It has a portable Movie
+sf_2000 entry point, configurable reference LLM, bounded six-category query
+generation, and two selectable fine-tuning objectives. Data, results, and
+model weights are local inputs and are not included in this repository.
+
 > 💳
 > **Cost & Latency Optimization** <br> 
 > Reduce LLM API Costs by up to 10x. Decrease latency by up to 100x.

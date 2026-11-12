@@ -23,6 +23,8 @@ class Predicate:
     population: str
     base: str
     covers: tuple[str, ...] = ()
+    # Prompt clause describing the tuple. Empty keeps the movie-review wording.
+    data_form: str = ""
 
 
 @dataclass(frozen=True)

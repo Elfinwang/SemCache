@@ -14,13 +14,48 @@ temp/*
 benchmarks/*.parquet
 bin/*
 .venv/
+.venv_pair/
 .env
 *.DS_Store
 
-# Sample benchmark output committed as the benchmarking "how to" deliverable
-!benchmarks/results/sample/
-!benchmarks/results/sample/*.json
-!benchmarks/results/sample/*.csv
-# Per-tuple threshold experiments: outputs stay local; the frozen sample is tracked
+# Per-tuple threshold experiments: outputs stay local.
 experiments/per_tuple_threshold/results/
+/experiments/per_tuple_threshold/query_sets/
 !per_tuple_threshold/data/sample_ids.json
+
+# Portable query--tuple experiments: keep data, weights, and runs local.
+/outputs/
+/files/movie/data/
+/data/
+/models/
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.npz
+*.sqlite
+*.sqlite-*
+*.parquet
+
+# Historical, machine-specific experiment launchers are not part of the
+# shareable query--tuple pipeline (see per_tuple_threshold/joint/experiment.py).
+/run_*.py
+/run_*.sh
+/prepare_*.py
+/repartition_*.py
+/relabel_*.py
+/inspect_*.py
+/audit_semreuse_datasets.py
+/strict_apples_to_apples.py
+/train_answer_separating_embedding.py
+/download_jevembed_mirror.py
+/experiments/per_tuple_threshold/plot_*.py
+/per_tuple_threshold/joint/make_subset.py
+/docs/movie_*.md
+/docs/conditional_embedding_supervision.md
+/tests/test_per_tuple_threshold/test_joint_background.py
+/tests/test_per_tuple_threshold/test_joint.py
+/tests/test_per_tuple_threshold/test_variant_design.py
+/tests/test_per_tuple_threshold/test_joint_coverage.py
+/tests/test_per_tuple_threshold/test_semreuse_full.py
+/tests/test_per_tuple_threshold/test_semreuse_replay.py

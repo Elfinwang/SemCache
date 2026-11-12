@@ -1,0 +1,11 @@
+# Python 3.12 research environment. Install a CUDA-compatible PyTorch build
+# for your machine before installing this file when GPU training is required.
+numpy>=1.26,<3
+pandas>=2,<3
+torch>=2.8,<2.9
+sentence-transformers>=4.1,<5
+peft>=0.21,<0.22
+scikit-learn>=1.5,<2
+statsmodels>=0.14,<0.15
+requests>=2.32,<3
+pytest>=8,<9

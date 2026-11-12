@@ -1,0 +1,21 @@
+query_id,query_text
+M01,Does the review express an overall positive opinion of the movie?
+M02,Does the review express an overall negative opinion of the movie?
+M03,Does the review praise the acting or performances?
+M04,Does the review criticize the acting or performances?
+M05,Does the review praise the story or plot?
+M06,Does the review criticize the story or plot?
+M07,Does the review praise the characters or their development?
+M08,Does the review criticize the characters or their development?
+M09,Does the review praise the direction or filmmaking?
+M10,Does the review criticize the direction or filmmaking?
+M11,Does the review praise the screenplay or dialogue?
+M12,Does the review criticize the screenplay or dialogue?
+M13,Does the review praise the movie's pacing?
+M14,Does the review criticize the movie's pacing?
+M15,Does the review praise the movie's humor or comic effect?
+M16,Does the review praise the movie's scares or suspense?
+M17,Does the review praise the movie's visuals or cinematography?
+M18,Does the review praise the movie's emotional impact?
+M19,Does the review praise the movie's originality or creativity?
+M20,Does the reviewer recommend watching the movie?
