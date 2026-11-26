@@ -1,0 +1,131 @@
+base_id,base_question,generator,category,question,similarity_to_base,share_yes,agrees_with_base,n_reviews
+M01,Does the review express an overall positive opinion of the movie?,standard_extra,opposite,"Does the review express a clearly positive opinion of the movie, with strong evidence of approval?",0.893,0.524,0.927,206
+M01,Does the review express an overall positive opinion of the movie?,standard_extra,opposite,"Does the review express a negative opinion of the movie, even if some positive elements are acknowledged?",0.749,0.233,0.228,206
+M01,Does the review express an overall positive opinion of the movie?,standard_extra,opposite,"Does the review express a positive opinion of the movie, despite mentioning some flaws?",0.899,0.286,0.621,206
+M01,Does the review express an overall positive opinion of the movie?,standard_extra,opposite,"Does the review express a negative opinion of the movie, with no indication of redeeming qualities?",0.646,0.184,0.277,206
+M01,Does the review express an overall positive opinion of the movie?,standard_extra,opposite,"Does the review express a positive opinion of the movie, with no mention of any shortcomings?",0.898,0.437,0.85,206
+M01,Does the review express an overall positive opinion of the movie?,standard_extra,paraphrase,"Does the review express a positive opinion of the movie based on its thematic depth, regardless of technical execution?",0.767,0.058,0.5,206
+M01,Does the review express an overall positive opinion of the movie?,standard_extra,paraphrase,"Does the review express a positive opinion about the movie if at least one character performance is praised, even if other aspects are weak?",0.856,0.097,0.49,206
+M01,Does the review express an overall positive opinion of the movie?,standard_extra,paraphrase,"Does the review express a positive opinion about the movie when the director's vision is described as coherent, even if the plot is confusing?",0.859,0.005,0.466,206
+M01,Does the review express an overall positive opinion of the movie?,standard_extra,paraphrase,"Does the review express a positive opinion about the movie if it mentions at least one scene that evokes strong emotional response, even if the film is otherwise uneven?",0.83,0.097,0.529,206
+M01,Does the review express an overall positive opinion of the movie?,standard_extra,paraphrase,"Does the review express a positive opinion about the movie based solely on its originality, even if it lacks mainstream appeal?",0.793,0.092,0.544,206
+M01,Does the review express an overall positive opinion of the movie?,standard_extra,intensity,Does the review employ hyperbolic or exaggerated descriptors to convey the movie's effect?,0.762,0.447,0.684,206
+M01,Does the review express an overall positive opinion of the movie?,standard_extra,intensity,"Does the review use superlative adjectives or intensifiers (e.g., 'best', 'most', 'utterly') to describe the movie's quality?",0.79,0.257,0.583,206
+M01,Does the review express an overall positive opinion of the movie?,standard_extra,intensity,"Does the review contain at least two distinct, unambiguous intensifiers (e.g., 'incredible', 'phenomenal', 'unparalleled') applied to core aspects of the film (plot, performance, direction)?",0.802,0.102,0.553,206
+M01,Does the review express an overall positive opinion of the movie?,standard_extra,intensity,Does the review express a strong personal reaction to the movie using first-person emotional declarations?,0.704,0.131,0.515,206
+M01,Does the review express an overall positive opinion of the movie?,standard_extra,should_reuse,"Does the review indicate that the movie succeeded in delivering a compelling experience overall, even if some elements were flawed?",0.869,0.641,0.879,206
+M01,Does the review express an overall positive opinion of the movie?,standard_extra,should_reuse,Does the review express that the movie was enjoyable enough to recommend despite minor shortcomings?,0.854,0.587,0.864,206
+M01,Does the review express an overall positive opinion of the movie?,standard_extra,should_reuse,Does the review highlight at least one major strength that significantly outweighs any weaknesses in the movie?,0.87,0.592,0.879,206
+M01,Does the review express an overall positive opinion of the movie?,standard_extra,should_reuse,Does the review use language that implies the movie met or exceeded expectations in a meaningful way?,0.85,0.5,0.883,206
+M01,Does the review express an overall positive opinion of the movie?,standard_extra,should_not_reuse,Does the review use any comparative language that implies the film exceeds expectations in at least one dimension?,0.829,0.495,0.869,206
+M01,Does the review express an overall positive opinion of the movie?,standard_extra,should_not_reuse,"Is there a clear indication that the reviewer found value in the film’s thematic or artistic intent, even if execution was flawed?",0.821,0.199,0.495,206
+M01,Does the review express an overall positive opinion of the movie?,standard_extra,should_not_reuse,"Does the review contain a sentence that expresses admiration for a performance, even if the rest of the review is critical?",0.825,0.068,0.461,206
+M01,Does the review express an overall positive opinion of the movie?,standard_extra,should_not_reuse,"Is there any use of superlative language (e.g., 'best', 'masterpiece', 'brilliant') applied to any part of the film, even if the overall sentiment is negative?",0.794,0.0,0.461,206
+M01,Does the review express an overall positive opinion of the movie?,standard_extra,unrelated,Does the review mention a specific actor by name in a positive context?,0.854,0.083,0.476,206
+M01,Does the review express an overall positive opinion of the movie?,standard_extra,unrelated,Is there a direct comparison made between this movie and another film in the same genre?,0.786,0.097,0.51,206
+M01,Does the review express an overall positive opinion of the movie?,standard_extra,unrelated,Does the review include at least one rhetorical question to emphasize a point?,0.759,0.126,0.49,206
+M01,Does the review express an overall positive opinion of the movie?,standard_extra,unrelated,"Are there any numerical references to runtime, budget, or box office performance in the review?",0.761,0.01,0.461,206
+M03,Does the review praise the acting or performances?,standard_extra,opposite,Does the review contain any explicit dispraise of the acting or performances?,0.879,0.005,0.898,206
+M03,Does the review praise the acting or performances?,standard_extra,opposite,Does the review clearly and unambiguously condemn the acting or performances?,0.828,0.005,0.898,206
+M03,Does the review praise the acting or performances?,standard_extra,opposite,Does the review imply that the acting or performances were below average?,0.859,0.005,0.898,206
+M03,Does the review praise the acting or performances?,standard_extra,opposite,Does the review state that the acting or performances were a major flaw in the work?,0.872,0.005,0.898,206
+M03,Does the review praise the acting or performances?,standard_extra,opposite,Is there any indication in the review that the acting or performances were not a strength?,0.86,0.015,0.898,206
+M03,Does the review praise the acting or performances?,standard_extra,paraphrase,Does the review explicitly state that the acting was a major reason for the film's success?,0.875,0.01,0.913,206
+M03,Does the review praise the acting or performances?,standard_extra,paraphrase,Does the review mention the director's role in shaping the performances as a positive factor?,0.879,0.005,0.898,206
+M03,Does the review praise the acting or performances?,standard_extra,paraphrase,Does the review praise the physical or vocal delivery of at least one character's performance?,0.894,0.063,0.947,206
+M03,Does the review praise the acting or performances?,standard_extra,paraphrase,"Does the review use comparative language (e.g., 'better than', 'superior to') when discussing the acting relative to another film?",0.851,0.005,0.908,206
+M03,Does the review praise the acting or performances?,standard_extra,paraphrase,Does the review mention a performance that stood out in a scene with minimal dialogue?,0.821,0.0,0.903,206
+M03,Does the review praise the acting or performances?,standard_extra,intensity,"Does the review use explicit evaluative language (e.g., 'unforgettable', 'devastating', 'electrifying') to describe a performance?",0.782,0.049,0.942,206
+M03,Does the review praise the acting or performances?,standard_extra,intensity,Does the review state that a performance was so powerful it altered the viewer's perception of the film or character?,0.804,0.0,0.903,206
+M03,Does the review praise the acting or performances?,standard_extra,intensity,"Does the review use comparative language (e.g., 'better than', 'more intense than') to describe the acting relative to other works or performances?",0.829,0.01,0.913,206
+M03,Does the review praise the acting or performances?,standard_extra,intensity,Does the review explicitly rank the performance as among the most intense in a specific genre or timeframe?,0.787,0.0,0.903,206
+M03,Does the review praise the acting or performances?,standard_extra,should_reuse,Does the review highlight any individual performance as particularly strong or memorable?,0.887,0.107,0.99,206
+M03,Does the review praise the acting or performances?,standard_extra,should_reuse,Does the review include any positive descriptors related to the delivery or presence of the performers?,0.893,0.112,0.976,206
+M03,Does the review praise the acting or performances?,standard_extra,should_reuse,Does the review suggest that the actors' performances elevated the material beyond its script or premise?,0.88,0.058,0.932,206
+M03,Does the review praise the acting or performances?,standard_extra,should_reuse,Does the review reference the actors' work in a way that implies emotional or narrative resonance?,0.862,0.107,0.971,206
+M03,Does the review praise the acting or performances?,standard_extra,should_not_reuse,Does the review mention any positive remarks about the cast's chemistry or on-screen dynamics?,0.863,0.015,0.917,206
+M03,Does the review praise the acting or performances?,standard_extra,should_not_reuse,"Does the review highlight any standout individual performance, even if overall acting is criticized?",0.827,0.039,0.942,206
+M03,Does the review praise the acting or performances?,standard_extra,should_not_reuse,Does the review use evaluative language that implies emotional impact or authenticity in the performances?,0.821,0.107,0.971,206
+M03,Does the review praise the acting or performances?,standard_extra,should_not_reuse,Does the review suggest that the performances contributed meaningfully to the film’s narrative or thematic depth?,0.869,0.112,0.956,206
+M03,Does the review praise the acting or performances?,standard_extra,unrelated,Does the review include a direct quotation from a character in the film?,0.801,0.005,0.898,206
+M03,Does the review praise the acting or performances?,standard_extra,unrelated,Does the review use a rhetorical question to express skepticism?,0.744,0.155,0.748,206
+M03,Does the review praise the acting or performances?,standard_extra,unrelated,Does the review reference a specific year or decade in its comparison?,0.792,0.049,0.854,206
+M03,Does the review praise the acting or performances?,standard_extra,unrelated,Does the review contain a numbered list of strengths or weaknesses?,0.743,0.0,0.903,206
+M06,Does the review criticize the story or plot?,standard_extra,opposite,Is there no mention of the story or plot in the review?,0.858,0.053,0.782,206
+M06,Does the review criticize the story or plot?,standard_extra,opposite,Does the review suggest the story or plot is well-structured or coherent?,0.894,0.063,0.772,206
+M06,Does the review criticize the story or plot?,standard_extra,opposite,Does the review indicate that the story or plot is engaging or compelling?,0.866,0.33,0.563,206
+M06,Does the review criticize the story or plot?,standard_extra,opposite,Is the story or plot portrayed as a strength rather than a weakness?,0.778,0.33,0.515,206
+M06,Does the review criticize the story or plot?,standard_extra,opposite,Does the review avoid any negative commentary on the story or plot?,0.892,0.194,0.641,206
+M06,Does the review criticize the story or plot?,standard_extra,paraphrase,Does the review express dissatisfaction with the narrative structure of the story?,0.904,0.335,0.82,206
+M06,Does the review criticize the story or plot?,standard_extra,paraphrase,Does the review mention any flaws in how the plot unfolds over time?,0.889,0.335,0.82,206
+M06,Does the review criticize the story or plot?,standard_extra,paraphrase,Does the review criticize the story's central conflict or its resolution?,0.92,0.272,0.806,206
+M06,Does the review criticize the story or plot?,standard_extra,paraphrase,Does the review express negative sentiment toward the story's progression from beginning to end?,0.902,0.335,0.82,206
+M06,Does the review criticize the story or plot?,standard_extra,paraphrase,Does the review point out issues with the story's coherence or logical consistency?,0.863,0.335,0.82,206
+M06,Does the review criticize the story or plot?,standard_extra,intensity,Does the review explicitly state that the story fails to maintain coherence or logical flow?,0.866,0.335,0.82,206
+M06,Does the review criticize the story or plot?,standard_extra,intensity,"Does the review use strong evaluative language (e.g., 'unbearable', 'incoherent', 'disastrous') to describe the story's development?",0.795,0.126,0.825,206
+M06,Does the review criticize the story or plot?,standard_extra,intensity,Does the review assert that the story's progression undermines the entire work's credibility or impact?,0.885,0.296,0.82,206
+M06,Does the review criticize the story or plot?,standard_extra,intensity,Does the review mention that the plot lacks meaningful development or character arcs?,0.913,0.301,0.796,206
+M06,Does the review criticize the story or plot?,standard_extra,should_reuse,Does the review express dissatisfaction with the narrative structure or pacing?,0.896,0.335,0.82,206
+M06,Does the review criticize the story or plot?,standard_extra,should_reuse,Does the review mention that the story fails to deliver on its promised themes or emotional payoff?,0.883,0.316,0.811,206
+M06,Does the review criticize the story or plot?,standard_extra,should_reuse,Does the review suggest the story feels derivative or unoriginal in its storytelling approach?,0.851,0.199,0.82,206
+M06,Does the review criticize the story or plot?,standard_extra,should_reuse,Does the review imply that the story lacks emotional engagement or character-driven momentum?,0.874,0.34,0.816,206
+M06,Does the review criticize the story or plot?,standard_extra,should_not_reuse,Is there any indication that the reviewer found the storyline unoriginal or derivative?,0.861,0.199,0.82,206
+M06,Does the review criticize the story or plot?,standard_extra,should_not_reuse,Does the review suggest that the story fails to deliver on its thematic promises?,0.861,0.364,0.791,206
+M06,Does the review criticize the story or plot?,standard_extra,should_not_reuse,Does the review imply that the story lacks emotional or intellectual engagement despite technical execution?,0.831,0.33,0.816,206
+M06,Does the review criticize the story or plot?,standard_extra,should_not_reuse,Are there any statements suggesting the story feels disjointed or poorly connected across scenes?,0.842,0.34,0.816,206
+M06,Does the review criticize the story or plot?,standard_extra,unrelated,Does the review include a direct question to the reader?,0.818,0.097,0.738,206
+M06,Does the review criticize the story or plot?,standard_extra,unrelated,Does the review use a comparison to another film or genre?,0.851,0.214,0.641,206
+M06,Does the review criticize the story or plot?,standard_extra,unrelated,Does the review contain a numbered list or bullet-point structure?,0.794,0.0,0.835,206
+M06,Does the review criticize the story or plot?,standard_extra,unrelated,Does the review use the word 'masterpiece' or a synonym in a positive context?,0.754,0.01,0.825,206
+M13,Does the review praise the movie's pacing?,standard_extra,opposite,Does the review express any positive sentiment toward the movie's pacing?,0.976,0.034,0.951,206
+M13,Does the review praise the movie's pacing?,standard_extra,opposite,Is the movie's pacing described as a strength in the review?,0.954,0.024,0.951,206
+M13,Does the review praise the movie's pacing?,standard_extra,opposite,Does the review suggest the movie's pacing is well-structured?,0.955,0.019,0.947,206
+M13,Does the review praise the movie's pacing?,standard_extra,opposite,Does the review imply that the movie's pacing enhances the viewing experience?,0.948,0.029,0.956,206
+M13,Does the review praise the movie's pacing?,standard_extra,opposite,Does the review mention the movie's pacing in a favorable context?,0.971,0.029,0.956,206
+M13,Does the review praise the movie's pacing?,standard_extra,paraphrase,Does the review suggest that the movie's pacing is fast enough to maintain attention during the first act?,0.904,0.005,0.932,206
+M13,Does the review praise the movie's pacing?,standard_extra,paraphrase,Does the review imply that the movie's pacing is well-timed in relation to key plot reveals?,0.915,0.005,0.932,206
+M13,Does the review praise the movie's pacing?,standard_extra,paraphrase,Does the review state that the movie's pacing avoids dragging in any sequence longer than five minutes?,0.89,0.0,0.927,206
+M13,Does the review praise the movie's pacing?,standard_extra,paraphrase,Does the review express that the movie's pacing enhances the audience's engagement during dialogue-heavy scenes?,0.894,0.005,0.932,206
+M13,Does the review praise the movie's pacing?,standard_extra,paraphrase,Does the review suggest that the movie's pacing is effective in building tension over the course of the film?,0.919,0.024,0.951,206
+M13,Does the review praise the movie's pacing?,standard_extra,intensity,Does the review express strong approval of the movie's pacing through explicit evaluative language?,0.91,0.01,0.937,206
+M13,Does the review praise the movie's pacing?,standard_extra,intensity,Does the review use emphatic adjectives or adverbs directly modifying 'pacing' to convey high approval?,0.837,0.0,0.927,206
+M13,Does the review praise the movie's pacing?,standard_extra,intensity,Does the review describe the pacing as consistently flawless or masterfully executed across multiple scenes?,0.846,0.0,0.927,206
+M13,Does the review praise the movie's pacing?,standard_extra,intensity,Does the review state that the pacing is so exceptional it defines the film's success or sets a new benchmark?,0.883,0.0,0.927,206
+M13,Does the review praise the movie's pacing?,standard_extra,should_reuse,Does the review suggest the movie's rhythm feels uneven or disjointed?,0.842,0.073,0.854,206
+M13,Does the review praise the movie's pacing?,standard_extra,should_reuse,Does the review imply that the movie's timing between scenes enhances its emotional impact?,0.834,0.073,0.893,206
+M13,Does the review praise the movie's pacing?,standard_extra,should_reuse,Does the review mention that the movie's progression feels too slow or too fast in key moments?,0.867,0.068,0.859,206
+M13,Does the review praise the movie's pacing?,standard_extra,should_reuse,Does the review indicate that the movie's editing contributes to a compelling sense of momentum?,0.845,0.049,0.917,206
+M13,Does the review praise the movie's pacing?,standard_extra,should_not_reuse,Does the review mention any positive sentiment toward the film's narrative structure?,0.89,0.112,0.883,206
+M13,Does the review praise the movie's pacing?,standard_extra,should_not_reuse,Does the review express approval of the film's editing style as a key strength?,0.865,0.024,0.922,206
+M13,Does the review praise the movie's pacing?,standard_extra,should_not_reuse,Does the review suggest that the film's pacing is effective despite other flaws?,0.936,0.039,0.908,206
+M13,Does the review praise the movie's pacing?,standard_extra,should_not_reuse,"Does the review imply that the film's pacing contributes to its overall impact, even if not explicitly praised?",0.896,0.15,0.854,206
+M13,Does the review praise the movie's pacing?,standard_extra,unrelated,Does the review mention a specific actor by name in a positive context?,0.841,0.102,0.835,206
+M13,Does the review praise the movie's pacing?,standard_extra,unrelated,Does the review include a direct question to the audience or reader?,0.713,0.063,0.864,206
+M13,Does the review praise the movie's pacing?,standard_extra,unrelated,Does the review use a metaphor involving a classic film or director?,0.794,0.044,0.903,206
+M13,Does the review praise the movie's pacing?,standard_extra,unrelated,Does the review reference a specific year or decade in a descriptive way?,0.777,0.053,0.893,206
+M20,Does the reviewer recommend watching the movie?,standard_extra,opposite,Would the reviewer advise against watching the movie based on its execution?,0.866,0.112,0.466,206
+M20,Does the reviewer recommend watching the movie?,standard_extra,opposite,Does the reviewer suggest the movie fails to deliver on its core promise?,0.784,0.16,0.417,206
+M20,Does the reviewer recommend watching the movie?,standard_extra,opposite,Is the reviewer's tone consistently dismissive of the film's value?,0.742,0.121,0.456,206
+M20,Does the reviewer recommend watching the movie?,standard_extra,opposite,Does the reviewer imply that the movie is not worth the audience's time?,0.827,0.16,0.417,206
+M20,Does the reviewer recommend watching the movie?,standard_extra,opposite,Is there any suggestion that the movie would disappoint viewers expecting a certain experience?,0.796,0.456,0.286,206
+M20,Does the reviewer recommend watching the movie?,standard_extra,paraphrase,Does the reviewer recommend watching the movie based on its emotional impact alone?,0.889,0.17,0.67,206
+M20,Does the reviewer recommend watching the movie?,standard_extra,paraphrase,Does the reviewer recommend watching the movie if it had no dialogue at all?,0.852,0.034,0.612,206
+M20,Does the reviewer recommend watching the movie?,standard_extra,paraphrase,Does the reviewer recommend watching the movie based on the performance of the lead actor alone?,0.888,0.068,0.549,206
+M20,Does the reviewer recommend watching the movie?,standard_extra,paraphrase,Does the reviewer recommend watching the movie if it were set in a different decade?,0.872,0.039,0.617,206
+M20,Does the reviewer recommend watching the movie?,standard_extra,paraphrase,Does the reviewer recommend watching the movie if it were directed by a different filmmaker?,0.876,0.034,0.602,206
+M20,Does the reviewer recommend watching the movie?,standard_extra,intensity,Does the reviewer express strong positive sentiment toward the movie's overall impact?,0.862,0.539,0.806,206
+M20,Does the reviewer recommend watching the movie?,standard_extra,intensity,"Does the reviewer use explicit superlative language (e.g., 'masterpiece', 'best', 'perfect') to describe the movie?",0.811,0.034,0.602,206
+M20,Does the reviewer recommend watching the movie?,standard_extra,intensity,Does the reviewer describe the movie as transformative or life-changing in its effect?,0.822,0.01,0.578,206
+M20,Does the reviewer recommend watching the movie?,standard_extra,intensity,Does the reviewer mention multiple scenes or moments that were emotionally overwhelming or deeply affecting?,0.789,0.005,0.583,206
+M20,Does the reviewer recommend watching the movie?,standard_extra,should_reuse,Does the reviewer believe the movie is worth watching based on its emotional impact alone?,0.875,0.252,0.665,206
+M20,Does the reviewer recommend watching the movie?,standard_extra,should_reuse,Would the reviewer recommend the movie to someone who values originality over entertainment value?,0.839,0.519,0.786,206
+M20,Does the reviewer recommend watching the movie?,standard_extra,should_reuse,Is the movie recommended for viewers who appreciate strong performances even if the plot is underdeveloped?,0.816,0.549,0.748,206
+M20,Does the reviewer recommend watching the movie?,standard_extra,should_reuse,"Should the movie be watched by fans of the genre, even if it fails to meet genre expectations?",0.821,0.282,0.714,206
+M20,Does the reviewer recommend watching the movie?,standard_extra,should_not_reuse,Should the reviewer watch the movie if they enjoy films with strong visual experimentation and nonlinear editing?,0.814,0.078,0.607,206
+M20,Does the reviewer recommend watching the movie?,standard_extra,should_not_reuse,Would the reviewer recommend the movie to someone who values emotional depth over technical execution?,0.876,0.621,0.743,206
+M20,Does the reviewer recommend watching the movie?,standard_extra,should_not_reuse,Should the movie be watched by fans of superhero films that subvert genre conventions in a meaningful way?,0.817,0.248,0.68,206
+M20,Does the reviewer recommend watching the movie?,standard_extra,should_not_reuse,Is the movie suitable for viewers who prioritize narrative coherence over stylistic boldness?,0.788,0.068,0.597,206
+M20,Does the reviewer recommend watching the movie?,standard_extra,unrelated,Does the review include a first-person subjective statement using 'I' or 'me'?,0.644,0.083,0.573,206
+M20,Does the reviewer recommend watching the movie?,standard_extra,unrelated,Is the review structured as a series of rhetorical questions?,0.746,0.015,0.563,206
+M20,Does the reviewer recommend watching the movie?,standard_extra,unrelated,Does the review contain a named entity referring to a specific actor or director by full name?,0.702,0.136,0.549,206
+M20,Does the reviewer recommend watching the movie?,standard_extra,unrelated,Is there a mention of a specific film genre beyond 'superhero' or 'horror'?,0.759,0.058,0.617,206

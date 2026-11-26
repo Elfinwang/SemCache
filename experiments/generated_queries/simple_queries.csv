@@ -1,0 +1,131 @@
+base_id,base_question,generator,category,question,similarity_to_base,share_yes,agrees_with_base,n_reviews
+M01,Does the review express an overall positive opinion of the movie?,simple,paraphrase,Does the review like the movie's story?,0.89,0.335,0.757,206
+M01,Does the review express an overall positive opinion of the movie?,simple,opposite,Does the review recommend against watching the movie?,0.755,0.097,0.364,206
+M01,Does the review express an overall positive opinion of the movie?,simple,narrower,Does the review say the movie is worth seeing?,0.924,0.646,0.883,206
+M01,Does the review express an overall positive opinion of the movie?,simple,broader,Does the review suggest others should see the movie?,0.895,0.641,0.888,206
+M01,Does the review express an overall positive opinion of the movie?,simple,stronger,Does the review express a deeply positive opinion of the movie?,0.919,0.442,0.854,206
+M01,Does the review express an overall positive opinion of the movie?,simple,weaker,Does the review express a slightly favorable view of the movie?,0.841,0.306,0.563,206
+M01,Does the review express an overall positive opinion of the movie?,simple,unrelated,Does the review evaluate the movie's special effects?,0.831,0.024,0.466,206
+M01,Does the review express an overall positive opinion of the movie?,simple,paraphrase,Does the review think the movie is awesome?,0.901,0.417,0.84,206
+M01,Does the review express an overall positive opinion of the movie?,simple,opposite,Does the review criticize the movie heavily?,0.798,0.131,0.33,206
+M01,Does the review express an overall positive opinion of the movie?,simple,narrower,Does the review say the movie feels rushed?,0.786,0.0,0.461,206
+M01,Does the review express an overall positive opinion of the movie?,simple,broader,Does the review present the movie in a good light?,0.905,0.699,0.84,206
+M01,Does the review express an overall positive opinion of the movie?,simple,stronger,Does the review express a very favorable opinion of the movie?,0.95,0.461,0.864,206
+M01,Does the review express an overall positive opinion of the movie?,simple,weaker,Does the review express a somewhat appreciative stance on the movie?,0.898,0.573,0.762,206
+M01,Does the review express an overall positive opinion of the movie?,simple,unrelated,Does the review focus on the movie's characters?,0.819,0.117,0.49,206
+M01,Does the review express an overall positive opinion of the movie?,simple,paraphrase,Does the review show approval of the movie?,0.904,0.704,0.835,206
+M01,Does the review express an overall positive opinion of the movie?,simple,opposite,Does the review feel the movie is a waste of time?,0.785,0.107,0.354,206
+M01,Does the review express an overall positive opinion of the movie?,simple,narrower,Does the review point out weak character development?,0.791,0.029,0.432,206
+M01,Does the review express an overall positive opinion of the movie?,simple,broader,Does the review highlight the movie's strengths?,0.915,0.68,0.811,206
+M01,Does the review express an overall positive opinion of the movie?,simple,unrelated,Does the review compare the movie to others?,0.843,0.204,0.5,206
+M01,Does the review express an overall positive opinion of the movie?,simple,paraphrase,Does the review say the movie is thrilling?,0.87,0.199,0.631,206
+M01,Does the review express an overall positive opinion of the movie?,simple,opposite,Does the review find the movie unenjoyable?,0.761,0.126,0.335,206
+M01,Does the review express an overall positive opinion of the movie?,simple,narrower,Does the review mention the movie lacks depth?,0.797,0.087,0.383,206
+M01,Does the review express an overall positive opinion of the movie?,simple,broader,Does the review give the movie a positive rating?,0.926,0.413,0.845,206
+M01,Does the review express an overall positive opinion of the movie?,simple,unrelated,Does the review note the movie's humor?,0.859,0.121,0.495,206
+M01,Does the review express an overall positive opinion of the movie?,simple,paraphrase,Does the review describe the movie as wonderful?,0.902,0.35,0.801,206
+M01,Does the review express an overall positive opinion of the movie?,simple,opposite,Does the review suggest avoiding the movie?,0.789,0.029,0.432,206
+M03,Does the review praise the acting or performances?,simple,paraphrase,Does the review praise the emotional delivery?,0.897,0.155,0.816,206
+M03,Does the review praise the acting or performances?,simple,opposite,Does the review find the acting or performances dull?,0.794,0.034,0.869,206
+M03,Does the review praise the acting or performances?,simple,narrower,Does the review praise the supporting actor's performance?,0.919,0.029,0.932,206
+M03,Does the review praise the acting or performances?,simple,broader,Does the review praise the lead performance?,0.916,0.388,0.66,206
+M03,Does the review praise the acting or performances?,simple,stronger,Does the review strongly focus on the performances?,0.891,0.204,0.845,206
+M03,Does the review praise the acting or performances?,simple,weaker,Does the review slightly acknowledge the acting?,0.783,0.228,0.84,206
+M03,Does the review praise the acting or performances?,simple,unrelated,Does the review reference the movie's budget?,0.793,0.0,0.903,206
+M03,Does the review praise the acting or performances?,simple,paraphrase,Does the review praise the natural feel of the acting?,0.884,0.102,0.84,206
+M03,Does the review praise the acting or performances?,simple,opposite,Does the review honor the acting or performances?,0.952,0.301,0.777,206
+M03,Does the review praise the acting or performances?,simple,narrower,Does the review praise the editing?,0.85,0.01,0.893,206
+M03,Does the review praise the acting or performances?,simple,broader,Does the review praise the cast?,0.914,0.194,0.835,206
+M03,Does the review praise the acting or performances?,simple,stronger,Does the review very much appreciate the performances?,0.902,0.282,0.767,206
+M03,Does the review praise the acting or performances?,simple,weaker,Does the review slightly recognize the acting?,0.786,0.228,0.84,206
+M03,Does the review praise the acting or performances?,simple,unrelated,Does the review compare the movie to others?,0.82,0.175,0.757,206
+M03,Does the review praise the acting or performances?,simple,paraphrase,Does the review praise the actor's timing?,0.881,0.01,0.903,206
+M03,Does the review praise the acting or performances?,simple,opposite,Does the review find the acting or performances flat?,0.79,0.044,0.859,206
+M03,Does the review praise the acting or performances?,simple,narrower,Does the review praise the lead actress's performance?,0.919,0.146,0.796,206
+M03,Does the review praise the acting or performances?,simple,broader,Does the review praise the dialogue delivery?,0.908,0.01,0.893,206
+M03,Does the review praise the acting or performances?,simple,unrelated,Does the review note the movie's humor level?,0.836,0.117,0.816,206
+M03,Does the review praise the acting or performances?,simple,paraphrase,Does the review praise the voice work?,0.883,0.0,0.903,206
+M03,Does the review praise the acting or performances?,simple,opposite,Does the review highlight the acting or performances?,0.957,0.316,0.772,206
+M03,Does the review praise the acting or performances?,simple,narrower,Does the review praise the set design?,0.866,0.034,0.879,206
+M03,Does the review praise the acting or performances?,simple,broader,Does the review praise the screen presence?,0.908,0.18,0.859,206
+M03,Does the review praise the acting or performances?,simple,unrelated,Does the review talk about the movie's cinematography?,0.848,0.044,0.879,206
+M03,Does the review praise the acting or performances?,simple,paraphrase,Does the review praise the physical expressions?,0.908,0.073,0.879,206
+M03,Does the review praise the acting or performances?,simple,opposite,Does the review ignore the acting or performances?,0.877,0.0,0.903,206
+M06,Does the review criticize the story or plot?,simple,paraphrase,Does the review criticize the story or setting?,0.947,0.073,0.908,206
+M06,Does the review criticize the story or plot?,simple,opposite,Does the review support the story or plot?,0.888,0.534,0.32,206
+M06,Does the review criticize the story or plot?,simple,narrower,Does the review criticize the story's middle section?,0.883,0.019,0.845,206
+M06,Does the review criticize the story or plot?,simple,broader,Does the review criticize the movie's plot logic?,0.918,0.034,0.869,206
+M06,Does the review criticize the story or plot?,simple,stronger,Does the review strongly criticize the story or the plot?,0.935,0.233,0.913,206
+M06,Does the review criticize the story or plot?,simple,weaker,Does the review slightly find the plot confusing?,0.801,0.044,0.859,206
+M06,Does the review criticize the story or plot?,simple,unrelated,Does the review reference the movie's runtime?,0.814,0.058,0.825,206
+M06,Does the review criticize the story or plot?,simple,paraphrase,Does the review criticize the story or believability?,0.902,0.112,0.908,206
+M06,Does the review criticize the story or plot?,simple,opposite,Does the review downplay the story or plot?,0.896,0.083,0.898,206
+M06,Does the review criticize the story or plot?,simple,narrower,Does the review criticize the story's beginning?,0.914,0.015,0.85,206
+M06,Does the review criticize the story or plot?,simple,broader,Does the review criticize the story more than the themes?,0.914,0.16,0.927,206
+M06,Does the review criticize the story or plot?,simple,stronger,Does the review strongly criticize the story?,0.935,0.233,0.913,206
+M06,Does the review criticize the story or plot?,simple,weaker,Does the review somewhat dislike the story's pacing?,0.823,0.049,0.835,206
+M06,Does the review criticize the story or plot?,simple,unrelated,Does the review praise the acting performance?,0.832,0.102,0.752,206
+M06,Does the review criticize the story or plot?,simple,paraphrase,Does the review criticize the story or development?,0.911,0.117,0.913,206
+M06,Does the review criticize the story or plot?,simple,opposite,Does the review ignore the story or plot?,0.9,0.0,0.835,206
+M06,Does the review criticize the story or plot?,simple,narrower,Does the review criticize the story's conclusion?,0.932,0.083,0.869,206
+M06,Does the review criticize the story or plot?,simple,broader,Does the review criticize the story more than the pacing?,0.916,0.165,0.932,206
+M06,Does the review criticize the story or plot?,simple,unrelated,Does the review note the movie's rating by a specific body?,0.848,0.0,0.835,206
+M06,Does the review criticize the story or plot?,simple,paraphrase,Does the review criticize the story or coherence?,0.932,0.16,0.917,206
+M06,Does the review criticize the story or plot?,simple,opposite,Does the review highlight the story or plot?,0.938,0.447,0.408,206
+M06,Does the review criticize the story or plot?,simple,narrower,Does the review criticize the plot's consistency?,0.907,0.15,0.908,206
+M06,Does the review criticize the story or plot?,simple,broader,Does the review criticize the movie's narrative?,0.938,0.233,0.903,206
+M06,Does the review criticize the story or plot?,simple,unrelated,Does the review discuss the movie's soundtrack?,0.85,0.044,0.791,206
+M06,Does the review criticize the story or plot?,simple,paraphrase,Does the review criticize the story or originality?,0.946,0.053,0.859,206
+M06,Does the review criticize the story or plot?,simple,opposite,Does the review dismiss the story or plot?,0.913,0.019,0.854,206
+M13,Does the review praise the movie's pacing?,simple,paraphrase,Does the review praise the movie's acting?,0.88,0.092,0.845,206
+M13,Does the review praise the movie's pacing?,simple,opposite,Does the review think the movie's pacing is dull?,0.825,0.039,0.888,206
+M13,Does the review praise the movie's pacing?,simple,narrower,Does the review praise the movie's deliberate pacing?,0.932,0.019,0.927,206
+M13,Does the review praise the movie's pacing?,simple,broader,Does the review praise the movie's momentum?,0.929,0.296,0.757,206
+M13,Does the review praise the movie's pacing?,simple,stronger,Does the review strongly praise the movie's script?,0.874,0.015,0.913,206
+M13,Does the review praise the movie's pacing?,simple,weaker,Does the review slightly praise the movie's pacing?,0.924,0.019,0.927,206
+M13,Does the review praise the movie's pacing?,simple,unrelated,Does the review address the movie's plot originality?,0.785,0.034,0.893,206
+M13,Does the review praise the movie's pacing?,simple,paraphrase,Does the review praise the movie's humor?,0.864,0.102,0.845,206
+M13,Does the review praise the movie's pacing?,simple,opposite,Does the review feel the movie's pacing is rushed?,0.87,0.0,0.927,206
+M13,Does the review praise the movie's pacing?,simple,narrower,Does the review praise the movie's slow motion pacing?,0.924,0.0,0.927,206
+M13,Does the review praise the movie's pacing?,simple,broader,Does the review praise the movie's timing?,0.932,0.252,0.752,206
+M13,Does the review praise the movie's pacing?,simple,stronger,Does the review very praise the movie's direction?,0.89,0.092,0.845,206
+M13,Does the review praise the movie's pacing?,simple,weaker,Does the review somewhat value the movie's pacing?,0.939,0.112,0.864,206
+M13,Does the review praise the movie's pacing?,simple,unrelated,Does the review call the movie boring?,0.791,0.015,0.913,206
+M13,Does the review praise the movie's pacing?,simple,paraphrase,Does the review praise the movie's special effects?,0.875,0.049,0.898,206
+M13,Does the review praise the movie's pacing?,simple,opposite,Does the review think the movie's pacing is too fast?,0.897,0.0,0.927,206
+M13,Does the review praise the movie's pacing?,simple,narrower,Does the review praise the movie's steady rhythm?,0.935,0.092,0.864,206
+M13,Does the review praise the movie's pacing?,simple,broader,Does the review praise the movie's structure?,0.907,0.117,0.84,206
+M13,Does the review praise the movie's pacing?,simple,unrelated,Does the review describe the movie's setting accuracy?,0.814,0.01,0.917,206
+M13,Does the review praise the movie's pacing?,simple,paraphrase,Does the review praise the movie's editing?,0.909,0.058,0.908,206
+M13,Does the review praise the movie's pacing?,simple,opposite,Does the review find the movie's pacing slow?,0.84,0.053,0.893,206
+M13,Does the review praise the movie's pacing?,simple,narrower,Does the review praise the movie's tight pacing?,0.957,0.199,0.835,206
+M13,Does the review praise the movie's pacing?,simple,broader,Does the review praise the movie's music?,0.887,0.053,0.893,206
+M13,Does the review praise the movie's pacing?,simple,unrelated,Does the review focus on the movie's emotional impact?,0.811,0.374,0.592,206
+M13,Does the review praise the movie's pacing?,simple,paraphrase,Does the review praise the movie's ending?,0.908,0.078,0.85,206
+M13,Does the review praise the movie's pacing?,simple,opposite,Does the review say the movie's pacing is boring?,0.839,0.01,0.917,206
+M20,Does the reviewer recommend watching the movie?,simple,paraphrase,Does the reviewer want you to watch the movie?,0.879,0.524,0.879,206
+M20,Does the reviewer recommend watching the movie?,simple,opposite,Does the reviewer find the movie unenjoyable?,0.779,0.117,0.471,206
+M20,Does the reviewer recommend watching the movie?,simple,narrower,Does the reviewer mention the movie is good?,0.906,0.524,0.811,206
+M20,Does the reviewer recommend watching the movie?,simple,broader,Would you watch this again?,0.788,0.442,0.864,206
+M20,Does the reviewer recommend watching the movie?,simple,stronger,Does the reviewer strongly endorse watching the movie?,0.939,0.49,0.864,206
+M20,Does the reviewer recommend watching the movie?,simple,weaker,Does the reviewer somewhat recommend watching the movie?,0.841,0.607,0.816,206
+M20,Does the reviewer recommend watching the movie?,simple,unrelated,Does the review use positive language throughout?,0.763,0.408,0.801,206
+M20,Does the reviewer recommend watching the movie?,simple,paraphrase,Does the reviewer say to see the movie?,0.925,0.534,0.869,206
+M20,Does the reviewer recommend watching the movie?,simple,opposite,Does the reviewer suggest avoiding the movie?,0.819,0.112,0.466,206
+M20,Does the reviewer recommend watching the movie?,simple,narrower,Does the reviewer say the movie is fun?,0.895,0.165,0.665,206
+M20,Does the reviewer recommend watching the movie?,simple,broader,Would you tell others to see this?,0.781,0.602,0.82,206
+M20,Does the reviewer recommend watching the movie?,simple,stronger,Does the reviewer very much suggest watching the movie?,0.946,0.49,0.864,206
+M20,Does the reviewer recommend watching the movie?,simple,weaker,Does the reviewer slightly enjoy the movie?,0.788,0.131,0.553,206
+M20,Does the reviewer recommend watching the movie?,simple,unrelated,Does the review discuss the acting quality?,0.827,0.112,0.534,206
+M20,Does the reviewer recommend watching the movie?,simple,paraphrase,Does the reviewer say to watch the movie?,0.944,0.534,0.869,206
+M20,Does the reviewer recommend watching the movie?,simple,opposite,Does the reviewer not like the movie's story?,0.788,0.087,0.49,206
+M20,Does the reviewer recommend watching the movie?,simple,narrower,Does the reviewer say the movie is worth seeing once?,0.877,0.607,0.806,206
+M20,Does the reviewer recommend watching the movie?,simple,broader,Is the movie worth recommending?,0.905,0.626,0.796,206
+M20,Does the reviewer recommend watching the movie?,simple,unrelated,Does the review mention the movie's length?,0.794,0.044,0.553,206
+M20,Does the reviewer recommend watching the movie?,simple,opposite,Does the reviewer believe the movie is a waste of time?,0.816,0.107,0.471,206
+M20,Does the reviewer recommend watching the movie?,simple,narrower,Does the reviewer think the movie is good enough to watch?,0.919,0.636,0.786,206
+M20,Does the reviewer recommend watching the movie?,simple,broader,Should others watch this film?,0.835,0.626,0.796,206
+M20,Does the reviewer recommend watching the movie?,simple,unrelated,Does the review focus on the characters?,0.789,0.17,0.524,206
+M20,Does the reviewer recommend watching the movie?,simple,opposite,Does the reviewer value the movie?,0.93,0.578,0.806,206
+M20,Does the reviewer recommend watching the movie?,simple,weaker,Does the reviewer slightly recommend watching the movie?,0.78,0.675,0.738,206
+M20,Does the reviewer recommend watching the movie?,simple,unrelated,Does the review describe the movie's visuals?,0.834,0.16,0.553,206
