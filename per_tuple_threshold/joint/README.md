@@ -21,27 +21,16 @@ following request representations:
 | `concat` | Normalized embedding of `Query: q\nDocument: d` |
 | `sum` | Normalized sum of separately normalized query and document embeddings |
 
-All similarity scores use `s = (1 + cosine) / 2`. Original and fine-tuned
-JevEmbed are evaluated separately for each mode. A LoRA adapter is saved for
-each fine-tuned mode; the downloaded JevEmbed weights are never modified.
+The default encoder is `clembi/ModernBERT-base-embed`, stored locally at
+`../models/ModernBERT-base-embed`. 
 
-### Two selectable embedding objectives
-
-`--supervision conditional-ranking` For each FT document it compares a base request
-with one same-answer and one different-answer fit variant. The main loss is
-base-conditioned softplus ranking, plus local positive/negative constraints.
-For `concat` and `sum`, a weaker auxiliary loss compares different documents
-under the same query. See `training.py::finetune_conditional`.
-
-`--supervision endpoint-mse`
-For sampled endpoint pairs `x=(q_i,d_m)` and `x'=(q_j,d_n)`, its target is
-`y=1[LLM(x)==LLM(x')]` and its loss is `mean((s(x,x')-y)^2)`. It samples
-same-document/different-query, same-query/different-document, and pairs where
-both differ. It does **not** enumerate the quadratic set of all endpoint pairs.
-See `encoder.py::finetune` and `encoder.py::endpoint_pairs`.
-
-The two objectives must use **different run directories**: their adapters,
-vector caches, and evaluation reports are separate artifacts.
+Positive pairs share
+the YES/NO answer across tasks;
+negative pairs have opposite answers. Hard partners come exclusively from FT
+endpoints, and must have different query and tuple. See [METHOD.md](METHOD.md).
+ModernBERT uses LoRA on its fused attention `Wqkv` and output `Wo` projections.
+A fixed balanced validation batch selects the checkpoint by its positive-minus-negative
+cosine gap; the initial adapter is also eligible. Compare held-out cache reuse/error metrics before claiming gains.
 
 ## Inputs and downloads
 
@@ -53,15 +42,12 @@ vector caches, and evaluation reports are separate artifacts.
    python -m pip install -r per_tuple_threshold/joint/requirements.txt
    ```
 
-2. Download JevEmbed independently. The upstream code is
-   [HITsz-TMG/JevEmbed](https://github.com/HITsz-TMG/JevEmbed). The released
-   weights are [JevEmbed-Qwen3-Embedding-4B](https://huggingface.co/HIT-TMG/JevEmbed-Qwen3-Embedding-4B)
-   and [JevEmbed-Qwen3-Embedding-0.6B](https://huggingface.co/HIT-TMG/JevEmbed-Qwen3-Embedding-0.6B).
-   For example, use `hf download HIT-TMG/JevEmbed-Qwen3-Embedding-4B
-   --local-dir /your/local/models/JevEmbed-4B`, then pass that local directory
-   as `--embedding-model`. **Do not commit model files or adapters.** The 4B
-   and 0.6B models are alternatives; results from one size are not directly
-   interchangeable with those from the other.
+2. Download the pretrained Sentence Transformer locally (do not commit weights):
+
+   ```bash
+   HF_ENDPOINT=https://hf-mirror.com hf download clembi/ModernBERT-base-embed \
+     --local-dir ../models/ModernBERT-base-embed
+   ```
 
 3. Obtain the Movie `Reviews.csv` from the [SemBench repository](https://github.com/SemBench/SemBench),
    at [`files/movie/data/sf_2000/Reviews.csv`](https://github.com/SemBench/SemBench/blob/main/files/movie/data/sf_2000/Reviews.csv).
@@ -104,7 +90,7 @@ for every labeling stage.
 
 ```bash
 COMMON="--dataset movie --input-csv /your/data/sf_2000/Reviews.csv \
-  --run outputs/movie_sf2000 --artifact-root outputs/artifacts \
+  --run SemCache/result/movie_modernbert_supcon --artifact-root SemCache/result/artifacts \
   --llm-provider anthropic --llm-model gemini-2.5-flash-lite"
 
 python -m per_tuple_threshold.joint.experiment prepare  $COMMON
@@ -112,12 +98,12 @@ python -m per_tuple_threshold.joint.experiment variants $COMMON
 python -m per_tuple_threshold.joint.experiment labels   $COMMON
 
 python -m per_tuple_threshold.joint.experiment train \
-  $COMMON --embedding-model /your/local/models/JevEmbed-4B \
-  --supervision conditional-ranking --modes query sum concat
+  $COMMON --embedding-model ../models/ModernBERT-base-embed \
+  --modes concat
 
 python -m per_tuple_threshold.joint.experiment evaluate \
-  $COMMON --embedding-model /your/local/models/JevEmbed-4B \
-  --supervision conditional-ranking --modes query sum concat
+  $COMMON --embedding-model ../models/ModernBERT-base-embed \
+  --modes concat
 ```
 
 The `all` stage runs
@@ -128,12 +114,12 @@ For a persistent shell job, redirect stdout and stderr to a local log:
 
 ```bash
 nohup python -u -m per_tuple_threshold.joint.experiment train \
-  $COMMON --embedding-model /your/local/models/JevEmbed-4B \
-  --supervision conditional-ranking --modes query sum concat \
-  > outputs/movie_train.log 2>&1 < /dev/null &
+  $COMMON --embedding-model ../models/ModernBERT-base-embed \
+  --modes concat \
+  > SemCache/result/movie_train.log 2>&1 < /dev/null &
 ```
 
-Ensure `outputs/` exists before launching this example. Avoid concurrent
+Ensure the result directory exists before launching this example. Avoid concurrent
 writers to the same `--run` or its SQLite reference cache.
 
 ## Variant generation: bounded, data-informed, and auditable

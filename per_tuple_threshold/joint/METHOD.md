@@ -16,8 +16,7 @@ variants**.
 ## 2. Request representations
 
 For mode `query`, `concat`, or `sum`, let `R_theta(q,d)` be the normalized
-JevEmbed request representation. The similarity used throughout training,
-threshold calibration, and serving is
+Sentence Transformer request representation. The similarity used in threshold calibration and serving is
 
 ```text
 s_theta((q,d),(b,d)) = (1 + cosine(R_theta(q,d), R_theta(b,d))) / 2.
@@ -29,47 +28,31 @@ Each mode has an independent LoRA adapter and independent cached vectors.
 
 ## 3. Reference labels and embedding fine-tuning
 
-Let `a(q,d)` be the reference LLM's YES/NO answer. The CLI exposes two
-fine-tuning objectives.
+Let `a(q,d)` be the cached reference LLM YES/NO answer. Each optimizer
+step selects a shuffled mini-batch of FT endpoints and adds training-only mined
+partners. For a subset of anchors, a same-answer positive is randomly selected
+and an opposite-answer negative is randomly selected from the top three cosine
+scores in a periodically refreshed balanced FT pool. Both partners must differ
+from the anchor in query and tuple. Missing candidates are skipped.
 
-### Default: base-conditioned ranking
-
-For FT document `d`, choose fit variants `q+` and `q-` such that
-`a(q+,d)=a(b,d)` and `a(q-,d)!=a(b,d)`. Define their similarities to the
-base request as `s+` and `s-`. The implementation minimizes
-
-```text
-L_rank  = mean(softplus(8 * (s- - s+ + 0.12))) / 8
-L_local = 0.25 * [mean((1 - s+)^2) + mean(relu(s- - 0.45)^2)]
-```
-
-For `concat` and `sum`, an auxiliary same-query/cross-document term is
-added. Let `u=s_theta((q,d1),(q,d2))` and
-`y=1[a(q,d1)=a(q,d2)]`:
+For normalized embeddings `z`, positive set `P(i)` and negative set `N(i)`,
+training uses raw cosine similarity, temperature `tau=0.07`, and
 
 ```text
-L_doc = mean(y * relu(0.85-u)^2 + (1-y) * relu(u-0.65)^2)
-L_total = L_rank + L_local + 0.2 * L_doc.
+L_i = logsumexp_{n in N(i)}(z_i dot z_n / tau)
+      - mean_{p in P(i)}(z_i dot z_p / tau)
+L = mean_{i with positive and negative partners}(L_i).
 ```
 
-For `query`, `L_total=L_rank+L_local` because the representation contains
-no document. Checkpoints are selected by validation loss on held-out
-documents; test labels are never used to select them.
-
-### Alternative: endpoint-level MSE
-
-For sampled endpoint pairs `x=(q_i,d_m)` and `x'=(q_j,d_n)`, define
-`y=1[a(x)=a(x')]`. The alternative objective is
-
-```text
-L_endpoint = mean((s_theta(x,x') - y)^2).
-```
-
-The sampler covers same-document/different-query, same-query/different-
-document, and different-query/different-document pairs. It balances binary
-pair targets. The endpoint count is approximately `|Q|*|D_FT|`; the
-implementation samples pairs rather than enumerating their quadratic
-Cartesian product.
+Answers are pooled globally across predicates: this is an assumption to validate,
+not a claim that all same-answer requests are semantically interchangeable. The
+loss can be negative. Gradient caching replays micro-batches but applies exactly
+one SGD update per logical mini-batch. The initial checkpoint and subsequent
+checkpoints compete on the same fixed, balanced validation endpoint sample.
+The largest same-answer minus different-answer cosine gap selects the checkpoint;
+loss breaks exact ties. This reduces the risk of choosing a collapsed embedding,
+but does not guarantee improved cache decisions. No test data enters training, mining, or checkpoint selection. The learning
+rate and batch size are tunable and require validation for each dataset.
 
 ## 4. Threshold policies
 

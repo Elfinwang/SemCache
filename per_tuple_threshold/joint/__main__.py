@@ -1,11 +1,10 @@
-"""Staged CLI; every expensive stage is resumable and independently runnable."""
-
 from __future__ import annotations
 
 import argparse
 from pathlib import Path
 
 from .data import prepare, read_json, write_json
+from .encoder import DEFAULT_EMBEDDING_MODEL
 from .storage import artifact_dir, configure, DEFAULT_ARTIFACT_ROOT
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -13,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def parser():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("stage", choices=["train", "evaluate", "report"],
+    p.add_argument("stage", choices=["train", "evaluate"],
                    help="Internal training/evaluation stages; use joint.experiment for the complete workflow")
     p.add_argument("--run", type=Path, required=True)
     p.add_argument("--artifact-root", type=Path, default=DEFAULT_ARTIFACT_ROOT,
@@ -27,57 +26,29 @@ def parser():
     p.add_argument("--llm-model", default="gemini-2.5-flash-lite")
     p.add_argument("--llm-provider", choices=["anthropic", "openai"], default="anthropic",
                    help="API protocol; model need not match provider through a compatible gateway")
-    p.add_argument("--embedding-model", type=Path,
-                   help="Local JevEmbed 4B or 0.6B directory; required for training and evaluation")
-    p.add_argument("--modes", nargs="+", choices=["query", "concat", "sum"], default=["query", "concat", "sum"])
+    p.add_argument("--embedding-model", type=Path, default=Path(DEFAULT_EMBEDDING_MODEL),
+                   help="Local Sentence Transformer model directory")
+    p.add_argument("--modes", nargs="+", choices=["query", "concat", "sum"], default=["concat"])
     p.add_argument("--device", default="cuda:0")
-    p.add_argument("--steps", type=int, default=100)
-    p.add_argument("--train-batch-size", type=int, default=4)
+    p.add_argument("--steps", type=int, default=600)
+    p.add_argument("--train-batch-size", type=int, default=256)
+    p.add_argument("--micro-batch-size", type=int, default=16)
     p.add_argument("--encode-batch-size", type=int, default=16)
     p.add_argument("--max-length", type=int, default=256)
-    p.add_argument("--learning-rate", type=float, default=8e-5)
+    p.add_argument("--learning-rate", type=float, default=.0005)
+    p.add_argument("--momentum", type=float, default=.9)
+    p.add_argument("--weight-decay", type=float, default=.01)
+    p.add_argument("--temperature", type=float, default=.07)
+    p.add_argument("--mine-pool", type=int, default=1024)
+    p.add_argument("--mine-every", type=int, default=100)
+    p.add_argument("--hard-anchors", type=int, default=16)
+    p.add_argument("--hard-top-k", type=int, default=3)
+    p.add_argument("--eval-every", type=int, default=100)
     p.add_argument("--mlp-epochs", type=int, default=200)
-    p.add_argument("--training-profile", choices=["legacy", "coverage-v6", "base-local", "conditional-v1"], default="legacy")
-    p.add_argument("--max-ft-epochs", type=int, default=8)
-    p.add_argument("--ft-patience", type=int, default=2)
     p.add_argument("--workers", type=int, default=8)
     p.add_argument("--risk", type=float, default=.05)
     p.add_argument("--original-only", action="store_true")
-    p.add_argument("--no-report", action="store_true",
-                   help="Parallel mode workers defer the aggregate report to their coordinator")
     return p
-
-
-def report(run):
-    manifest = read_json(run / "manifest.json")
-    paths = sorted((run / "evaluation").glob("*/report.json"))
-    reports = [read_json(p) for p in paths]
-    lines = ["# Query–tuple JevEmbed experiment", "",
-             f"Dataset: {manifest['config']['dataset']}; source rows={manifest['source_rows']}; "
-             f"unique sampled texts={manifest['unique_rows']}; pilot={bool(manifest['config']['limit'])}.", "",
-             f"Tuple splits: {manifest['counts']}. Test: unseen tuple AND unseen variant.", "",
-             "| Encoder | Policy | Reuse | Precision | Final agreement | Guarded reuse | Guarded precision |",
-             "|---|---|---:|---:|---:|---:|---:|"]
-    def f(value):
-        return "N/A" if value is None else f"{value:.4f}"
-    for r in reports:
-        for method, v in r["methods"].items():
-            a, b = v["raw"], v["guarded"]
-            lines.append(f"| {r['tag']} | {method} | {f(a['reuse_rate'])} | {f(a['reuse_precision'])} | "
-                         f"{f(a['final_answer_agreement'])} | {f(b['reuse_rate'])} | {f(b['reuse_precision'])} |")
-    lines += ["", "Precision is answer agreement with the selected reference LLM, not human semantic correctness.",
-              "Fallback invokes that same reference, so final agreement includes fallback answers.",
-              "No advantage is assumed: inspect both coverage and errors at comparable validation-selected risk.",
-              "Wilson guards are diagnostics, not an online vCache statistical guarantee.",
-              "Detailed reports include tuple-cluster bootstrap intervals, fit failures and all decisions."]
-    lines += ["", f"Large artifacts: {artifact_dir(run)}; reports remain in this directory."]
-    if (artifact_dir(run) / "labels.json").exists():
-        labels = read_json(artifact_dir(run) / 'labels.json')
-        lines += ["", f"Reference usage: {labels['usage']}",
-                  f"Label protocol: {labels.get('labeling_protocol', 'single_tuple_v1')}"]
-    (run / "REPORT.md").write_text("\n".join(lines) + "\n")
-    write_json(run / "summary.json", dict(manifest=manifest["fingerprint"], reports=reports))
-    print("\n".join(lines), flush=True)
 
 
 def main(argv=None):
@@ -108,41 +79,32 @@ def main(argv=None):
     if args.stage in ("variants", "labels", "all"):
         raise ValueError("Use per_tuple_threshold.joint.experiment for bounded variant generation and labeling")
     if args.stage in ("train", "evaluate", "all"):
-        from .encoder import finetune, JointEncoder
+        from .encoder import JointEncoder
+        from .training import finetune_supcon
         from .evaluation import evaluate
         labels = read_json(artifact_dir(run) / "labels.json")
         encoder = JointEncoder(args.embedding_model, args.modes[0], args.device, args.max_length)
         for mode in args.modes:
             adapter = artifact_dir(run) / "adapters" / mode
             if args.stage in ("train", "all") and not args.original_only:
-                if args.training_profile == "conditional-v1":
-                    from .training import finetune_conditional
-                    finetune_conditional(manifest,labels,run,args.embedding_model,mode,args.device,
-                        args.steps,args.train_batch_size,args.learning_rate,manifest["config"]["seed"],
-                        args.max_length,encoder)
-                elif args.training_profile in ("coverage-v6", "base-local"):
-                    from .training import finetune_coverage
-                    finetune_coverage(manifest, labels, run, args.embedding_model, mode, args.device,
-                        args.train_batch_size, args.learning_rate, manifest["config"]["seed"],
-                        args.max_length, encoder, args.max_ft_epochs, args.ft_patience,
-                        base_local=args.training_profile == "base-local")
-                else:
-                    finetune(manifest, labels, run, args.embedding_model, mode, args.device,
-                             args.steps, args.train_batch_size, args.learning_rate,
-                             manifest["config"]["seed"], args.max_length, encoder)
+                finetune_supcon(manifest, labels, run, args.embedding_model, mode, args.device,
+                    steps=args.steps, batch_size=args.train_batch_size, micro=args.micro_batch_size,
+                    learning_rate=args.learning_rate, seed=manifest["config"]["seed"],
+                    max_length=args.max_length, encoder=encoder, temperature=args.temperature,
+                    momentum=args.momentum, weight_decay=args.weight_decay,
+                    mine_pool=args.mine_pool, mine_every=args.mine_every, hard_anchors=args.hard_anchors,
+                    hard_top_k=args.hard_top_k, eval_every=args.eval_every)
             if args.stage in ("evaluate", "all"):
                 evaluate(manifest, labels, run, args.embedding_model, mode, args.device,
                     None, args.encode_batch_size, args.max_length, args.mlp_epochs, args.risk, encoder,
-                    convergence=args.training_profile == "coverage-v6")
+                    convergence=False)
                 if not args.original_only:
                     if not (adapter / "training.json").exists():
                         raise ValueError(f"Missing trained adapter: {adapter}")
                     evaluate(manifest, labels, run, args.embedding_model, mode, args.device,
                         adapter, args.encode_batch_size, args.max_length, args.mlp_epochs, args.risk, encoder,
-                        convergence=args.training_profile == "coverage-v6")
+                        convergence=False)
         encoder.close()
-    if args.stage in ("report", "evaluate", "all") and not args.no_report:
-        report(run)
 
 
 if __name__ == "__main__":

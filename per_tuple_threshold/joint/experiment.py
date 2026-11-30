@@ -225,7 +225,7 @@ def generate(manifest, run, client, workers: int, max_attempts: int = 3):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("stage",choices=("prepare","variants","labels","train","evaluate","report","all"))
+    p.add_argument("stage",choices=("prepare","variants","labels","train","evaluate","all"))
     p.add_argument("--dataset",choices=("movie","20ng"),default="movie")
     p.add_argument("--input-csv",type=Path)
     p.add_argument("--base-queries",type=Path)
@@ -236,25 +236,35 @@ def main():
     p.add_argument("--llm-provider",choices=("anthropic","openai"),default="anthropic")
     p.add_argument("--safety-fallback-model",default=None,
                    help="Optional second model for gateway content blocks; all uses are audited")
-    p.add_argument("--embedding-model",type=Path)
-    p.add_argument("--supervision",choices=("conditional-ranking","endpoint-mse"),
-                   default="conditional-ranking")
+    from .encoder import DEFAULT_EMBEDDING_MODEL
+    p.add_argument("--embedding-model",type=Path,default=Path(DEFAULT_EMBEDDING_MODEL))
     p.add_argument("--workers",type=int,default=16)
     p.add_argument("--seed",type=int,default=0)
     p.add_argument("--modes",nargs="+",choices=("query","concat","sum"),
-                   default=["query","sum","concat"])
+                   default=["concat"])
     p.add_argument("--device",default="cuda:0")
     p.add_argument("--steps",type=int,default=600)
+    p.add_argument("--train-batch-size",type=int,default=256,help="Number of randomly shuffled anchor endpoints per optimizer step")
+    p.add_argument("--micro-batch-size",type=int,default=16)
+    p.add_argument("--learning-rate",type=float,default=.0005)
+    p.add_argument("--momentum",type=float,default=.9)
+    p.add_argument("--weight-decay",type=float,default=.01)
+    p.add_argument("--temperature",type=float,default=.07)
+    p.add_argument("--mine-pool",type=int,default=1024)
+    p.add_argument("--mine-every",type=int,default=100)
+    p.add_argument("--hard-anchors",type=int,default=16)
+    p.add_argument("--hard-top-k",type=int,default=3)
+    p.add_argument("--eval-every",type=int,default=100)
     p.add_argument("--mlp-epochs",type=int,default=400)
     p.add_argument("--max-generation-attempts",type=int,default=3)
     p.add_argument("--encode-batch-size",type=int,default=24)
     args=p.parse_args()
-    args.run=(args.run or REPOSITORY/"outputs"/("movie_sf2000" if args.dataset=="movie" else "20ng_full")).resolve()
+    args.run=(args.run or Path('/data1/wangyiyan/SemCache/result')/("movie_modernbert_supcon" if args.dataset=="movie" else "20ng_modernbert_supcon")).resolve()
     args.input_csv=(args.input_csv or (REPOSITORY/"files/movie/data/sf_2000/Reviews.csv"
                     if args.dataset=="movie" else REPOSITORY/"data/20ng.csv")).resolve()
     args.base_queries=(args.base_queries or QUERY_SETS/(
         "movie/base_queries.csv" if args.dataset=="movie" else "20ng/base_queries.csv")).resolve()
-    args.artifact_root=(args.artifact_root or REPOSITORY/"outputs/artifacts").resolve()
+    args.artifact_root=(args.artifact_root or Path('/data1/wangyiyan/SemCache/result/artifacts')).resolve()
     if args.limit<0 or args.max_generation_attempts<1:
         raise ValueError("Invalid limit or generation attempt budget")
     args.run.mkdir(parents=True,exist_ok=True)
@@ -276,17 +286,16 @@ def main():
         if args.stage=="variants": return
         if args.stage=="labels": return
     from per_tuple_threshold.joint.__main__ import main as joint_main
-    if args.stage=="report":
-        joint_main(["report","--run",str(run),"--artifact-root",str(args.artifact_root)])
-        return
-    if args.embedding_model is None:
-        raise ValueError("--embedding-model is required for train/evaluate/all")
     common=["--run",str(run),"--artifact-root",str(args.artifact_root),
         "--dataset",args.dataset,"--device",args.device,
         "--embedding-model",str(args.embedding_model),
-        "--training-profile","conditional-v1" if args.supervision=="conditional-ranking" else "legacy",
-        "--steps",str(args.steps),"--train-batch-size","4",
-        "--learning-rate","2e-5","--encode-batch-size",str(args.encode_batch_size),
+        "--steps",str(args.steps),"--train-batch-size",str(args.train_batch_size),
+        "--micro-batch-size",str(args.micro_batch_size),"--learning-rate",str(args.learning_rate),
+        "--momentum",str(args.momentum),"--weight-decay",str(args.weight_decay),
+        "--temperature",str(args.temperature),"--mine-pool",str(args.mine_pool),
+        "--mine-every",str(args.mine_every),"--hard-anchors",str(args.hard_anchors),
+        "--hard-top-k",str(args.hard_top_k),"--eval-every",str(args.eval_every),
+        "--encode-batch-size",str(args.encode_batch_size),
         "--mlp-epochs",str(args.mlp_epochs)]
     if args.stage in ("train","evaluate","all"):
         for mode in args.modes:
@@ -297,9 +306,7 @@ def main():
                 if not record_path.is_file():
                     raise FileNotFoundError(f"Train {mode} before evaluation: {record_path}")
                 profile = read_json(record_path)["settings"].get("profile")
-                expected = ("conditional_ranking_same_query_v1"
-                            if args.supervision == "conditional-ranking" else None)
-                if profile != expected:
+                if profile != "negative_only_supcon_v1":
                     raise ValueError(f"{mode} adapter uses another supervision objective")
                 joint_main(["evaluate",*common,"--modes",mode])
 
