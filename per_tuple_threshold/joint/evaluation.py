@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import math
+import os
 from pathlib import Path
 
 import numpy as np
@@ -148,15 +149,27 @@ def build_vectors(manifest, labels, run, model_path, mode, device, adapter=None,
             raise ValueError("Embedding cache changed: remove only this run's vectors or choose a new run")
         saved = np.load(vec_path)
         return meta, saved["vectors"], saved["document_features"]
-    requests, keys, observations = [], [], []
+    # Normally the reworded-question vectors are thrown away once their scores are computed.
+    # The top-k vote needs them, so this setting keeps them:
+    #   unset -> keep nothing extra (default)
+    #   1     -> keep the test reviews' vectors (enough to test the vote with vCache)
+    #   all   -> also keep the vectors SemCache uses to pick its thresholds (for topk.vote --reuse)
+    save_mode = os.environ.get("JOINT_SAVE_TEST_VECTORS") if mode == "concat" else None
+    saved_roles = ({"test": "test"} | ({"mlp": "fit", "validation": "validation"} if save_mode == "all" else {})
+                   if save_mode in ("1", "all") else {})
+    requests, keys, observations, test_obs = [], [], [], set()
     for name, task in labels["tasks"].items():
         base = next(q["text"] for q in task["queries"] if q["role"] == "base")
+        saved_texts = {split: {q["text"] for q in task["queries"] if q["role"] == role}
+                       for split, role in saved_roles.items()}
         for row in manifest["rows"]:
             keys.append([name, row["id"], base])
             requests.append((base, row["text"]))
             if row["split"] != "ft":
                 for q in task["answers"][row["id"]]:
                     if q != base:
+                        if q in saved_texts.get(row["split"], ()):
+                            test_obs.add(len(observations))
                         observations.append((name, row["id"], q, row["text"], len(keys)-1))
     owns_encoder = encoder is None
     if owns_encoder:
@@ -197,10 +210,14 @@ def build_vectors(manifest, labels, run, model_path, mode, device, adapter=None,
             chunks.append(encoder.encode([b[0] for b in block], [b[1] for b in block], batch_size))
             print(f"{mode} base encoded {min(start+512,len(requests))}/{len(requests)}", flush=True)
         values = np.concatenate(chunks)
-        scores = []
+        scores, test_keys, test_vectors = [], [], []
         for start in range(0, len(observations), 512):
             block = observations[start:start+512]
             variants = encoder.encode([o[2] for o in block], [o[3] for o in block], batch_size)
+            for i, o in enumerate(block):
+                if start + i in test_obs:
+                    test_keys.append([o[0], o[1], o[2]])
+                    test_vectors.append(variants[i])
             scores.extend(cosine_score(values[[o[4] for o in block]], variants).tolist())
             print(f"{mode} variants scored {min(start+512,len(observations))}/{len(observations)}", flush=True)
     if not np.isfinite(values).all() or not np.isfinite(scores).all():
@@ -213,6 +230,11 @@ def build_vectors(manifest, labels, run, model_path, mode, device, adapter=None,
     # scores instead of hundreds of thousands of redundant 2560-d vectors.
     meta = dict(fingerprint=fingerprint, keys=keys, mode=mode, adapter_sha256=adapter_hash,
                 observations=[[o[0], o[1], o[2], score] for o, score in zip(observations, scores)])
+    if saved_roles:
+        # Sidecar for the top-k vote: variant request vectors of the roles in saved_roles.
+        width = values.shape[1]
+        np.savez(directory / "test_variants.npz", keys=np.array(test_keys, dtype=str).reshape(-1, 3),
+                 vectors=np.asarray(test_vectors, dtype=np.float16).reshape(-1, width))
     np.savez_compressed(vec_path, vectors=values, document_features=document_features)
     write_json(meta_path, meta)
     return meta, values, document_features
