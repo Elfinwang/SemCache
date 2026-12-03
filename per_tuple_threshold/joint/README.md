@@ -1,5 +1,9 @@
 # Query–tuple embedding fine-tuning and per-tuple thresholds
 
+For the current full-parameter SGD workflow using existing labels and direct
+vCache evaluation, start with the [fine-tuning guide](../../README_FT.md).
+
+
 This directory contains the research pipeline for comparing a shared
 per-query reuse threshold with a threshold predicted for each `(base query,
 document)` request. The public entry point is
@@ -28,9 +32,7 @@ Positive pairs share
 the YES/NO answer across tasks;
 negative pairs have opposite answers. Hard partners come exclusively from FT
 endpoints, and must have different query and tuple. See [METHOD.md](METHOD.md).
-ModernBERT uses LoRA on its fused attention `Wqkv` and output `Wo` projections.
-A fixed balanced validation batch selects the checkpoint by its positive-minus-negative
-cosine gap; the initial adapter is also eligible. Compare held-out cache reuse/error metrics before claiming gains.
+ModernBERT is fine-tuned in full precision with all model parameters trainable.
 
 ## Inputs and downloads
 

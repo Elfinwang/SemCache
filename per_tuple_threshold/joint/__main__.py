@@ -40,8 +40,10 @@ def parser():
     p.add_argument("--weight-decay", type=float, default=.01)
     p.add_argument("--temperature", type=float, default=.07)
     p.add_argument("--mine-pool", type=int, default=1024)
-    p.add_argument("--mine-every", type=int, default=100)
-    p.add_argument("--hard-anchors", type=int, default=16)
+    p.add_argument("--mine-every", type=int, default=1,
+                   help="Legacy option; candidate embeddings are recomputed every step")
+    p.add_argument("--hard-anchors", type=int, default=16,
+                   help="Legacy option; hard-negative mining now covers every anchor")
     p.add_argument("--hard-top-k", type=int, default=3)
     p.add_argument("--eval-every", type=int, default=100)
     p.add_argument("--mlp-epochs", type=int, default=200)
@@ -83,28 +85,26 @@ def main(argv=None):
         from .training import finetune_supcon
         from .evaluation import evaluate
         labels = read_json(artifact_dir(run) / "labels.json")
-        encoder = JointEncoder(args.embedding_model, args.modes[0], args.device, args.max_length)
         for mode in args.modes:
             adapter = artifact_dir(run) / "adapters" / mode
             if args.stage in ("train", "all") and not args.original_only:
                 finetune_supcon(manifest, labels, run, args.embedding_model, mode, args.device,
                     steps=args.steps, batch_size=args.train_batch_size, micro=args.micro_batch_size,
                     learning_rate=args.learning_rate, seed=manifest["config"]["seed"],
-                    max_length=args.max_length, encoder=encoder, temperature=args.temperature,
+                    max_length=args.max_length, encoder=None, temperature=args.temperature,
                     momentum=args.momentum, weight_decay=args.weight_decay,
                     mine_pool=args.mine_pool, mine_every=args.mine_every, hard_anchors=args.hard_anchors,
                     hard_top_k=args.hard_top_k, eval_every=args.eval_every)
             if args.stage in ("evaluate", "all"):
                 evaluate(manifest, labels, run, args.embedding_model, mode, args.device,
-                    None, args.encode_batch_size, args.max_length, args.mlp_epochs, args.risk, encoder,
+                    None, args.encode_batch_size, args.max_length, args.mlp_epochs, args.risk, None,
                     convergence=False)
                 if not args.original_only:
                     if not (adapter / "training.json").exists():
                         raise ValueError(f"Missing trained adapter: {adapter}")
                     evaluate(manifest, labels, run, args.embedding_model, mode, args.device,
-                        adapter, args.encode_batch_size, args.max_length, args.mlp_epochs, args.risk, encoder,
+                        adapter, args.encode_batch_size, args.max_length, args.mlp_epochs, args.risk, None,
                         convergence=False)
-        encoder.close()
 
 
 if __name__ == "__main__":

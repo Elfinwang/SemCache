@@ -24,16 +24,17 @@ s_theta((q,d),(b,d)) = (1 + cosine(R_theta(q,d), R_theta(b,d))) / 2.
 
 The `query` ablation omits `d`; `concat` encodes a single text containing
 both fields; `sum` adds separate normalized embeddings and renormalizes.
-Each mode has an independent LoRA adapter and independent cached vectors.
 
 ## 3. Reference labels and embedding fine-tuning
 
 Let `a(q,d)` be the cached reference LLM YES/NO answer. Each optimizer
-step selects a shuffled mini-batch of FT endpoints and adds training-only mined
-partners. For a subset of anchors, a same-answer positive is randomly selected
-and an opposite-answer negative is randomly selected from the top three cosine
-scores in a periodically refreshed balanced FT pool. Both partners must differ
-from the anchor in query and tuple. Missing candidates are skipped.
+step selects a shuffled mini-batch of FT endpoints and an unbalanced random FT
+candidate pool. Every anchor gets an opposite-answer hard negative when one is
+available; the candidate must differ in both query and tuple. Selected examples
+are deduplicated and included in the loss. Missing candidates are skipped.
+Both mining embeddings and the candidate pool are recomputed every step. No
+minority-class oversampling is used. Mining changes actual batch pair proportions,
+so the original dataset's pair proportions are not guaranteed per batch.
 
 For normalized embeddings `z`, positive set `P(i)` and negative set `N(i)`,
 training uses raw cosine similarity, temperature `tau=0.07`, and
@@ -45,10 +46,7 @@ L = mean_{i with positive and negative partners}(L_i).
 ```
 
 Answers are pooled globally across predicates: this is an assumption to validate,
-not a claim that all same-answer requests are semantically interchangeable. The
-loss can be negative. Gradient caching replays micro-batches but applies exactly
-one SGD update per logical mini-batch. The initial checkpoint and subsequent
-checkpoints compete on the same fixed, balanced validation endpoint sample.
+not a claim that all same-answer requests are semantically interchangeable. The loss can be negative. 
 The largest same-answer minus different-answer cosine gap selects the checkpoint;
 loss breaks exact ties. This reduces the risk of choosing a collapsed embedding,
 but does not guarantee improved cache decisions. No test data enters training, mining, or checkpoint selection. The learning

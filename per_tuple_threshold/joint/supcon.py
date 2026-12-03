@@ -42,6 +42,14 @@ def make_optimizer(parameters, args):
                            weight_decay=args.weight_decay)
 
 
+def answer_pair_masks(labels):
+    """Return same-label positive and different-label negative masks, excluding self."""
+    y = labels.reshape(-1)
+    same = y[:, None] == y[None, :]
+    nonself = ~torch.eye(len(y), dtype=torch.bool, device=y.device)
+    return same & nonself, ~same & nonself
+
+
 def negative_only_supcon(embeddings, labels, temperature=0.07):
     """Mean_i [logsumexp_{n:y_n!=y_i}(cos(i,n)/tau)
                   - mean_{p!=i:y_p=y_i} cos(i,p)/tau].
@@ -58,9 +66,7 @@ def negative_only_supcon(embeddings, labels, temperature=0.07):
         raise ValueError('invalid embeddings/labels')
     if not ((y == 0) | (y == 1)).all():
         raise ValueError('only cached binary YES/NO labels are allowed')
-    same = y[:, None] == y[None, :]
-    pos = same & ~torch.eye(len(y), dtype=torch.bool, device=z.device)
-    neg = ~same
+    pos, neg = answer_pair_masks(y)
     valid = pos.any(1) & neg.any(1)
     if not valid.any():
         raise ValueError('batch needs positive and negative partners')
@@ -204,6 +210,8 @@ class Endpoints:
             role='fit' if split in ('ft','mlp') else split
             qs=[q['text'] for q in task['queries'] if q['role'] in ('base',role)]
             for tid in self.rows:
+                if tid not in task['answers']:
+                    continue
                 for q in qs:
                     if q not in task['answers'][tid]:
                         continue
@@ -222,77 +230,84 @@ class Endpoints:
         return dict(predicate=task,tuple_id=tid,query=q,answer=y,document=self.rows[tid]['text'])
 
 
-def mine_batch(pool,pool_indices,pool_vectors,anchors,rng,hard_anchors=16,top_k=3):
-    """Add random same-answer positives and top-k opposite-answer negatives.
-
-    Mining only sees FT endpoints. Partners must differ in BOTH query AND tuple.
-    Mined vectors rank candidates only; all chosen endpoints are re-encoded at
-    current parameters before computing the exact loss. No stale vector loss.
-    """
-    selected=list(map(int,anchors));audit=[]
-    chosen=rng.choice(len(anchors),min(hard_anchors,len(anchors)),replace=False)
-    # Anchor vectors are supplied in the leading block of pool_vectors.
-    av,pv=pool_vectors
-    for j in chosen:
-        idx=int(anchors[j]);a=pool.items[idx]
-        eligible=np.asarray([pool.items[int(i)][1]!=a[1] and pool.items[int(i)][2]!=a[2]
-                             for i in pool_indices])
-        targets=pool.y[pool_indices]
-        pos=np.flatnonzero(eligible & (targets==a[3]))
-        neg=np.flatnonzero(eligible & (targets!=a[3]))
-        positive = int(pool_indices[int(rng.choice(pos))]) if len(pos) else None
-        if positive is not None:
-            selected.append(positive)
-        if len(neg):
-            similarities=pv[neg]@av[int(j)]
-            hardest=neg[np.argsort(similarities)[-min(top_k,len(neg)):]]
-            partner=int(pool_indices[int(rng.choice(hardest))]);selected.append(partner)
-            audit.append(dict(anchor=idx,positive=positive,negative=partner,similarity=float(pv[np.where(pool_indices==partner)[0][0]]@av[int(j)])))
-    # Do not repeat endpoints: otherwise identical self copies become positives.
-    selected=list(dict.fromkeys(selected))
-    for c in (0,1):
-        while sum(pool.y[i]==c for i in selected)<2:
-            i=int(rng.choice(pool.classes[c]))
-            if i not in selected:selected.append(i)
-    return selected,audit
-
-
 def encode_indices(encoder,pool,indices,micro):
     result=[]
-    with torch.no_grad():
-        for start in range(0,len(indices),micro):
-            result.append(pool.forward(encoder,indices[start:start+micro]).detach())
+    for start in range(0,len(indices),micro):
+        result.append(pool.forward(encoder,indices[start:start+micro]))
     return torch.cat(result)
 
 
-def gradient_cache_step(encoder,pool,indices,micro,temperature,cached=None):
-    """Exact full-batch embedding gradients with bounded activation memory.
+def mine_current_batch(encoder, pool, anchors, rng, micro, mine_pool=1024, top_k=1):
+    """Try to add one opposite-answer hard negative for every anchor.
 
-    Dropout is disabled for both passes. First compute embedding gradients of
-    the full contrastive matrix, then replay each microbatch with those cached
-    gradients. No optimizer step occurs until ALL replay chunks have run.
+    Candidates must have a different query and tuple. A naturally sampled
+    candidate pool is encoded with current parameters on every call. Missing
+    candidates are skipped, and shared endpoints occur once in the loss batch.
     """
+    if mine_pool < 1 or top_k < 1:
+        raise ValueError('mine_pool and top_k must be positive')
+    anchors = list(map(int, anchors))
+    pool_indices = rng.choice(len(pool.items), min(mine_pool, len(pool.items)), replace=False)
+    was_training = encoder.model.training
+    encoder.model.eval()
+    try:
+        # Ranking is discrete; selected endpoints are re-encoded with gradients.
+        with torch.no_grad():
+            anchor_vectors = encode_indices(encoder, pool, anchors, micro).cpu().numpy()
+            pool_vectors = encode_indices(encoder, pool, pool_indices, micro).cpu().numpy()
+        selected, audit = list(anchors), []
+        targets = pool.y[pool_indices]
+        for j, idx in enumerate(anchors):
+            anchor = pool.items[idx]
+            eligible = np.asarray([
+                int(i) != idx and pool.items[int(i)][1] != anchor[1]
+                and pool.items[int(i)][2] != anchor[2] for i in pool_indices
+            ])
+            candidates = np.flatnonzero(eligible & (targets != anchor[3]))
+            if not len(candidates):
+                continue
+            similarities = pool_vectors[candidates] @ anchor_vectors[j]
+            top = np.argsort(similarities)[-min(top_k, len(candidates)):]
+            chosen = int(rng.choice(top))
+            partner = int(pool_indices[candidates[chosen]])
+            selected.append(partner)
+            audit.append(dict(anchor=idx, negative=partner, similarity=float(similarities[chosen])))
+        return list(dict.fromkeys(selected)), audit
+    finally:
+        encoder.model.train(was_training)
+
+
+def direct_train_step(encoder,pool,indices,micro,temperature):
+    """Recompute all embeddings with a graph and backpropagate batch loss."""
     encoder.model.train()
-    for module in encoder.model.modules():
-        if isinstance(module, torch.nn.Dropout):
-            module.eval()
-    if cached is None:
-        z=encode_indices(encoder,pool,indices,micro)
-    else:
-        missing=[i for i in indices if int(i) not in cached]
-        if missing:
-            extra=encode_indices(encoder,pool,missing,micro)
-            cached.update({int(i):v for i,v in zip(missing,extra)})
-        z=torch.stack([cached[int(i)] for i in indices])
-    z=z.detach().requires_grad_(True)
+    z=encode_indices(encoder,pool,indices,micro)
     y=torch.as_tensor(pool.y[indices],device=z.device)
     loss=negative_only_supcon(z,y,temperature)
-    grad,=torch.autograd.grad(loss,z)
-    for start in range(0,len(indices),micro):
-        end=start+micro
-        actual=pool.forward(encoder,indices[start:end])
-        torch.autograd.backward(actual,grad[start:end])
-    return float(loss.detach())
+    loss.backward()
+    return loss.item()
+
+
+def gradient_diagnostics(named_parameters):
+    """Summarize parameter gradients before clipping; zeros are not failures by themselves."""
+    result = dict(total_tensors=0, missing_tensors=0, zero_tensors=0,
+                  total_elements=0, zero_gradient_elements=0)
+    for _, p in named_parameters:
+        if not p.requires_grad:
+            continue
+        result['total_tensors'] += 1
+        result['total_elements'] += p.numel()
+        if p.grad is None:
+            result['missing_tensors'] += 1
+            continue
+        zeros = p.grad.numel() - int(torch.count_nonzero(p.grad).item())
+        result['zero_gradient_elements'] += zeros
+        result['zero_tensors'] += int(zeros == p.grad.numel())
+    return result
+
+
+def gradient_cache_step(encoder,pool,indices,micro,temperature,cached=None):
+    """Legacy name; cached embeddings are ignored and recomputed with gradients."""
+    return direct_train_step(encoder,pool,indices,micro,temperature)
 
 
 def _sample_rows(manifest,split,n,seed):
@@ -332,16 +347,20 @@ def evaluate(encoder,manifest,labels,output,step,full=False,micro=16,seed=0):
     predictions=[];decisions={method:{s:[] for s in sides} for method in ('per_query','tuple_mlp')}
     task_reports={};examples=[]
     for name,task in labels['tasks'].items():
+        # Cached datasets may have different tuple coverage per predicate.
+        # Restrict all computations to observed labels; never fabricate answers.
+        task_rows_by = {s:[r for r in rows_by[s] if r['id'] in task['answers']] for s in sides}
+        task_rows = [r for s in sides for r in task_rows_by[s]]
         base=manifest['bases'][name]
-        keys=[(r['id'],base) for r in rows]
-        qs=[base]*len(rows);docs=[r['text'] for r in rows]
+        keys=[(r['id'],base) for r in task_rows]
+        qs=[base]*len(task_rows);docs=[r['text'] for r in task_rows]
         base_vectors=encoder.encode(qs,docs,micro).astype(np.float32)
-        index={r['id']:i for i,r in enumerate(rows)}
+        index={r['id']:i for i,r in enumerate(task_rows)}
         observations={}
         for side in sides:
             role='fit' if side in ('ft','mlp') else side
             variants=[q['text'] for q in task['queries'] if q['role']==role]
-            requests=[(r,q) for r in rows_by[side] for q in variants if q in task['answers'][r['id']]]
+            requests=[(r,q) for r in task_rows_by[side] for q in variants if q in task['answers'][r['id']]]
             for start in range(0,len(requests),256):
                 block=requests[start:start+256]
                 z=encoder.encode([q for r,q in block],[r['text'] for r,q in block],micro)
@@ -351,7 +370,7 @@ def evaluate(encoder,manifest,labels,output,step,full=False,micro=16,seed=0):
                     a=task['answers'][r['id']]
                     observations[r['id'],q]=(float(score),int(a[base]==a[q]))
         fits=[q['text'] for q in task['queries'] if q['role']=='fit']
-        train_rows=rows_by['mlp'];thresholds=[];reasons=[];pooled_s=[];pooled_y=[]
+        train_rows=task_rows_by['mlp'];thresholds=[];reasons=[];pooled_s=[];pooled_y=[]
         for row in train_rows:
             values=[observations[row['id'],q] for q in fits if (row['id'],q) in observations]
             s,y=map(list,zip(*values));t,reason=fit_threshold(s,y)
@@ -361,11 +380,11 @@ def evaluate(encoder,manifest,labels,output,step,full=False,micro=16,seed=0):
         target=np.asarray(thresholds);valid=np.isfinite(target)
         scaler=StandardScaler().fit(x)
         gate=None
-        if valid.all() or not valid.any():accepted=np.full(len(rows),bool(valid.all()))
+        if valid.all() or not valid.any():accepted=np.full(len(task_rows),bool(valid.all()))
         else:
             gate=LogisticRegression(C=.1,max_iter=500,random_state=seed).fit(scaler.transform(x),valid.astype(int))
             accepted=gate.predict_proba(scaler.transform(base_vectors))[:,1]>=.5
-        predicted=np.full(len(rows),math.inf)
+        predicted=np.full(len(task_rows),math.inf)
         if valid.sum()>=6:
             predictor=ThresholdPredictor(x.shape[1],TrainingConfig(epochs=180,seed=seed))
             # This seeds torch internally; restore RNG to keep eval independent of training.
@@ -382,7 +401,7 @@ def evaluate(encoder,manifest,labels,output,step,full=False,micro=16,seed=0):
                 constant=np.asarray(int(valid.all()) if valid.all() or not valid.any() else -1),
                 coef=gate.coef_ if gate is not None else np.empty(0),
                 intercept=gate.intercept_ if gate is not None else np.empty(0))
-        for i,r in enumerate(rows):
+        for i,r in enumerate(task_rows):
             predictions.append(dict(predicate=name,tuple_id=r['id'],split=r['split'],
                 threshold=float(predicted[i]) if np.isfinite(predicted[i]) else 'ABSTAIN'))
         task_reports[name]=dict(calibration_tuples=len(train_rows),fit_variants=len(fits),
@@ -391,7 +410,7 @@ def evaluate(encoder,manifest,labels,output,step,full=False,micro=16,seed=0):
         for side in sides:
             role='fit' if side in ('ft','mlp') else side
             variants=[q['text'] for q in task['queries'] if q['role']==role]
-            for r in rows_by[side]:
+            for r in task_rows_by[side]:
                 for q in variants:
                     if (r['id'],q) not in observations:
                         continue
@@ -455,10 +474,11 @@ def track_pairs(encoder,train,val,output,step,micro,seed):
         rng=np.random.default_rng(seed+100);pairs=[]
         for side,pool in pools.items():
             ids=rng.choice(len(pool.items),min(512,len(pool.items)),replace=False)
-            z=encode_indices(encoder,pool,ids,micro).cpu().numpy()
+            with torch.no_grad():
+                z=encode_indices(encoder,pool,ids,micro).cpu().numpy()
             for j in range(min(32,len(ids))):
                 anchor=int(ids[j]);a=pool.items[anchor]
-                good=np.asarray([pool.items[int(i)][1]!=a[1] and pool.items[int(i)][2]!=a[2] for i in ids])
+                good=np.asarray([int(i)!=anchor and pool.items[int(i)][1]!=a[1] and pool.items[int(i)][2]!=a[2] for i in ids])
                 for c in (0,1):
                     candidates=np.flatnonzero(good & ((pool.y[ids]==a[3]) == bool(c)))
                     if not len(candidates):continue
@@ -471,7 +491,9 @@ def track_pairs(encoder,train,val,output,step,micro,seed):
     for side,pool in pools.items():
         block=[p for p in pairs if p['split']==side]
         ids=list(dict.fromkeys(i for p in block for i in (p['left'],p['right'])))
-        z=encode_indices(encoder,pool,ids,micro).cpu().numpy();index={v:i for i,v in enumerate(ids)}
+        with torch.no_grad():
+            z=encode_indices(encoder,pool,ids,micro).cpu().numpy()
+        index={v:i for i,v in enumerate(ids)}
         for p in block:
             cosine=float(z[index[p['left']]]@z[index[p['right']]])
             records.append(dict(**p,step=step,cosine=cosine,delta=cosine-p['baseline_cosine'],

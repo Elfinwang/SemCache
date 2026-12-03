@@ -13,7 +13,7 @@ def finetune_supcon(manifest, labels, run, model_path, mode, device,
                     steps=600, batch_size=256, micro=16, learning_rate=0.0005,
                     seed=0, max_length=256, encoder=None,
                     momentum=.9, weight_decay=.01, temperature=.07,
-                    mine_pool=1024, mine_every=100, hard_anchors=16,
+                    mine_pool=1024, mine_every=1, hard_anchors=16,
                     hard_top_k=3, eval_every=100):
     """Train on shuffled mini-batches of labeled requests with hard mining.
 
@@ -21,10 +21,9 @@ def finetune_supcon(manifest, labels, run, model_path, mode, device,
     Evaluation never supplies endpoints for training or mining.
     """
     import torch
-    from peft import LoraConfig, TaskType, get_peft_model
     from .encoder import JointEncoder
-    from .supcon import (Endpoints, encode_indices, gradient_cache_step, lora_targets,
-                         make_optimizer, mine_batch, negative_only_supcon)
+    from .supcon import (Endpoints, answer_pair_masks, encode_indices, direct_train_step, gradient_diagnostics,
+                         make_optimizer, mine_current_batch, negative_only_supcon)
     from types import SimpleNamespace
 
     if min(steps, batch_size, micro, mine_pool, mine_every, hard_top_k, eval_every) <= 0:
@@ -39,9 +38,11 @@ def finetune_supcon(manifest, labels, run, model_path, mode, device,
     settings = dict(manifest=manifest['fingerprint'], labels=digest(labels), base=str(model_path),
                     mode=mode, max_length=max_length, steps=steps, batch_size=batch_size,
                     micro=micro, learning_rate=learning_rate, seed=seed,
-                    profile='negative_only_supcon_v1', optimizer='sgd',
+                    profile='negative_only_supcon_v1', optimizer='sgd', finetuning='full',
                     momentum=momentum, weight_decay=weight_decay, temperature=temperature,
-                    mine_pool=mine_pool, mine_every=mine_every, hard_anchors=hard_anchors,
+                    mine_pool=mine_pool, mine_every=1, hard_anchors='all',
+                    pair_balance='none',
+                    missing_mined_partner='skip missing negative and retain anchor',
                     hard_top_k=hard_top_k, eval_every=eval_every,
                     checkpoint_selection='validation_cosine_gap_v1')
     record = output / 'training.json'
@@ -49,8 +50,8 @@ def finetune_supcon(manifest, labels, run, model_path, mode, device,
         if read_json(record)['settings'] != settings:
             raise ValueError('Adapter settings differ; use a fresh run')
         return output
-    if (output / 'adapter_config.json').exists():
-        raise FileExistsError('Incomplete adapter exists; choose a fresh run')
+    if (output / 'modules.json').exists() or (output / 'adapter_config.json').exists():
+        raise FileExistsError('Incomplete or incompatible checkpoint exists; choose a fresh run')
     torch.manual_seed(seed)
     torch.set_num_threads(4)
     rng = np.random.default_rng(seed)
@@ -61,17 +62,17 @@ def finetune_supcon(manifest, labels, run, model_path, mode, device,
     validation_ids = np.concatenate([rng.choice(group, n, replace=False)
                                      for group in validation.classes]).tolist()
     owns = encoder is None
-    encoder = encoder or JointEncoder(model_path, mode, device, max_length)
+    encoder = encoder or JointEncoder(model_path, mode, device, max_length, model_dtype=torch.float32)
     encoder.mode = mode
+    encoder.model.float()
     base = encoder.model[0].auto_model
-    base.enable_input_require_grads()
     if hasattr(base.config, 'use_cache'):
         base.config.use_cache = False
-    base.gradient_checkpointing_enable(gradient_checkpointing_kwargs={'use_reentrant': False})
-    peft = get_peft_model(base, LoraConfig(r=16, lora_alpha=32, lora_dropout=0.,
-        bias='none', task_type=TaskType.FEATURE_EXTRACTION, target_modules=lora_targets(base)))
-    encoder.model[0].auto_model = peft
-    params = [p for p in encoder.model.parameters() if p.requires_grad]
+    if hasattr(base, 'gradient_checkpointing_disable'):
+        base.gradient_checkpointing_disable()
+    for p in encoder.model.parameters():
+        p.requires_grad_(True)
+    params = list(encoder.model.parameters())
     opt = make_optimizer(params, SimpleNamespace(lr=learning_rate,
                                                  momentum=momentum, weight_decay=weight_decay))
     warmup = max(1, int(steps * .05))
@@ -86,13 +87,12 @@ def finetune_supcon(manifest, labels, run, model_path, mode, device,
 
     def validate():
         encoder.model.eval()
-        z = encode_indices(encoder, validation, validation_ids, micro)
+        with torch.no_grad():
+            z = encode_indices(encoder, validation, validation_ids, micro)
         y = torch.as_tensor(validation.y[validation_ids], device=z.device)
         loss = float(negative_only_supcon(z, y, temperature))
         similarity = z.float() @ z.float().T
-        same = y[:, None] == y[None, :]
-        positive = same & ~torch.eye(len(y), device=y.device, dtype=torch.bool)
-        negative = ~same
+        positive, negative = answer_pair_masks(y)
         gap = float(similarity[positive].mean() - similarity[negative].mean())
         if not math.isfinite(loss) or not math.isfinite(gap):
             raise RuntimeError('Non-finite validation metrics')
@@ -100,30 +100,22 @@ def finetune_supcon(manifest, labels, run, model_path, mode, device,
 
     best, best_gap = validate()
     best_step = 0
-    peft.save_pretrained(output)
+    encoder.model.save_pretrained(str(output))
     history = [dict(step=0, validation_loss=best, validation_cosine_gap=best_gap)]
     write_json(output / 'training_progress.json', dict(settings=settings, history=history,
                                                        best_step=best_step, complete=False))
     order, offset = rng.permutation(len(train.items)), 0
-    pool_indices = pool_vectors = None
     audit = []
     for step in range(1, steps + 1):
         if offset >= len(order):
             order, offset = rng.permutation(len(train.items)), 0
         anchors = order[offset:offset + batch_size]
         offset += len(anchors)
-        encoder.model.eval()
-        if pool_indices is None or (step - 1) % mine_every == 0:
-            half = max(1, mine_pool // 2)
-            pool_indices = np.concatenate([rng.choice(g, min(half, len(g)), replace=False)
-                                           for g in train.classes])
-            pool_vectors = encode_indices(encoder, train, pool_indices, micro).cpu().numpy()
-        anchor_vectors = encode_indices(encoder, train, anchors, micro)
-        indices, mined = mine_batch(train, pool_indices, (anchor_vectors.cpu().numpy(), pool_vectors),
-                                    anchors, rng, hard_anchors, hard_top_k)
+        indices, mined = mine_current_batch(encoder, train, anchors, rng, micro,
+                                             mine_pool=mine_pool, top_k=hard_top_k)
         opt.zero_grad(set_to_none=True)
-        loss = gradient_cache_step(encoder, train, indices, micro, temperature,
-                                   cached={int(i): v for i, v in zip(anchors, anchor_vectors)})
+        loss = direct_train_step(encoder, train, indices, micro, temperature)
+        diagnostics = gradient_diagnostics(encoder.model.named_parameters()) if step % eval_every == 0 or step == steps else None
         norm = float(torch.nn.utils.clip_grad_norm_(params, 1.))
         if not math.isfinite(loss) or not math.isfinite(norm):
             raise RuntimeError('Non-finite SupCon loss or gradient')
@@ -132,17 +124,17 @@ def finetune_supcon(manifest, labels, run, model_path, mode, device,
         scheduler.step()
         if len(audit) < 100:
             audit.extend(dict(step=step, anchor=train.describe(p['anchor']),
-                              positive=train.describe(p['positive']) if p['positive'] is not None else None,
                               negative=train.describe(p['negative']), similarity=p['similarity'])
                          for p in mined[:min(4, 100-len(audit))])
         if step % eval_every == 0 or step == steps:
             val, gap = validate()
             if gap > best_gap or (gap == best_gap and val < best):
                 best, best_gap, best_step = val, gap, step
-                peft.save_pretrained(output)
+                encoder.model.save_pretrained(str(output))
             history.append(dict(step=step, training_loss=loss, validation_loss=val, validation_cosine_gap=gap,
                                 anchors=len(anchors), batch_endpoints=len(indices),
-                                hard_negatives=len(mined), grad_norm=norm,
+                                hard_negatives=len(mined), hard_negatives_skipped=len(anchors)-len(mined), grad_norm=norm,
+                                gradient_diagnostics=diagnostics,
                                 learning_rate=step_lr))
             write_json(output / 'training_progress.json', dict(settings=settings, history=history,
                 best_step=best_step, complete=False))
@@ -154,7 +146,6 @@ def finetune_supcon(manifest, labels, run, model_path, mode, device,
                             trainable_parameters=sum(p.numel() for p in params)))
     write_json(output / 'training_progress.json', dict(settings=settings, history=history,
                                                        best_step=best_step, complete=True))
-    encoder.model[0].auto_model = peft.unload()
     if owns:
         encoder.close()
     return output

@@ -1,9 +1,7 @@
 #!/usr/bin/env python
 """Portable 20-base query--tuple embedding experiment.
 
-The default Movie input is the complete sf_2000 Reviews.csv. One LLM
-generation request per category is followed by at most two repair requests.
-Candidate YES sets are measured on FT-only probe tuples before selection.
+The default Movie input is the complete sf_2000 Reviews.csv. 
 """
 from __future__ import annotations
 
@@ -251,20 +249,22 @@ def main():
     p.add_argument("--weight-decay",type=float,default=.01)
     p.add_argument("--temperature",type=float,default=.07)
     p.add_argument("--mine-pool",type=int,default=1024)
-    p.add_argument("--mine-every",type=int,default=100)
-    p.add_argument("--hard-anchors",type=int,default=16)
+    p.add_argument("--mine-every",type=int,default=1,
+                   help="Legacy option; candidate embeddings are recomputed every step")
+    p.add_argument("--hard-anchors",type=int,default=16,
+                   help="Legacy option; hard-negative mining now covers every anchor")
     p.add_argument("--hard-top-k",type=int,default=3)
     p.add_argument("--eval-every",type=int,default=100)
     p.add_argument("--mlp-epochs",type=int,default=400)
     p.add_argument("--max-generation-attempts",type=int,default=3)
     p.add_argument("--encode-batch-size",type=int,default=24)
     args=p.parse_args()
-    args.run=(args.run or Path('/data1/wangyiyan/SemCache/result')/("movie_modernbert_supcon" if args.dataset=="movie" else "20ng_modernbert_supcon")).resolve()
+    args.run=(args.run or Path('outputs')/("movie_modernbert_supcon" if args.dataset=="movie" else "20ng_modernbert_supcon")).resolve()
     args.input_csv=(args.input_csv or (REPOSITORY/"files/movie/data/sf_2000/Reviews.csv"
                     if args.dataset=="movie" else REPOSITORY/"data/20ng.csv")).resolve()
     args.base_queries=(args.base_queries or QUERY_SETS/(
         "movie/base_queries.csv" if args.dataset=="movie" else "20ng/base_queries.csv")).resolve()
-    args.artifact_root=(args.artifact_root or Path('/data1/wangyiyan/SemCache/result/artifacts')).resolve()
+    args.artifact_root=(args.artifact_root or Path('outputs/artifacts')).resolve()
     if args.limit<0 or args.max_generation_attempts<1:
         raise ValueError("Invalid limit or generation attempt budget")
     args.run.mkdir(parents=True,exist_ok=True)

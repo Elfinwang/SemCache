@@ -16,6 +16,9 @@ bin/*
 .venv/
 .venv_pair/
 .env
+.env.*
+!.env.example
+*.jsonl
 *.DS_Store
 
 # Per-tuple threshold experiments: outputs stay local.
@@ -25,6 +28,8 @@ experiments/per_tuple_threshold/results/
 
 # Portable query--tuple experiments: keep data, weights, and runs local.
 /outputs/
+/runs/
+/query_tuple_llm_answer*/
 /files/movie/data/
 /data/
 /models/

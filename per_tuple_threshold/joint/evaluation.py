@@ -136,7 +136,10 @@ def build_vectors(manifest, labels, run, model_path, mode, device, adapter=None,
     """Encode base requests for ALL tuples; variants only where roles permit."""
     adapter_hash = None
     if adapter:
-        adapter_hash = hashlib.sha256((Path(adapter) / "adapter_model.safetensors").read_bytes()).hexdigest()
+        checkpoint = Path(adapter)
+        weights = checkpoint / ("model.safetensors" if (checkpoint / "modules.json").exists()
+                                else "adapter_model.safetensors")
+        adapter_hash = hashlib.sha256(weights.read_bytes()).hexdigest()
     fingerprint = digest([manifest["fingerprint"], digest(labels), str(model_path), mode,
                           adapter_hash, max_length, "base_features_and_scores_v2"])
     directory = artifact_dir(run) / "vectors" / (mode + ("_ft" if adapter else "_original"))
@@ -158,8 +161,12 @@ def build_vectors(manifest, labels, run, model_path, mode, device, adapter=None,
                 for q in task["answers"][row["id"]]:
                     if q != base:
                         observations.append((name, row["id"], q, row["text"], len(keys)-1))
-    owns_encoder = encoder is None
-    if owns_encoder:
+    full_checkpoint = bool(adapter and (Path(adapter) / 'modules.json').exists())
+    owns_encoder = encoder is None or full_checkpoint
+    if full_checkpoint:
+        import torch
+        encoder = JointEncoder(adapter, mode, device, max_length, model_dtype=torch.float32)
+    elif owns_encoder:
         encoder = JointEncoder(model_path, mode, device, max_length, adapter)
     elif adapter:
         from peft import PeftModel

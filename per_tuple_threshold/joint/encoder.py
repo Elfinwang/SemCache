@@ -15,7 +15,7 @@ import numpy as np
 
 
 MODES = ("query", "concat", "sum")
-DEFAULT_EMBEDDING_MODEL = "/data1/wangyiyan/models/ModernBERT-base-embed"
+DEFAULT_EMBEDDING_MODEL = "models/ModernBERT-base-embed"
 
 
 def pair_text(question, document):
@@ -23,7 +23,7 @@ def pair_text(question, document):
 
 
 class JointEncoder:
-    def __init__(self, model_path, mode, device="cuda:0", max_length=256, adapter=None):
+    def __init__(self, model_path, mode, device="cuda:0", max_length=256, adapter=None, model_dtype=None):
         if mode not in MODES:
             raise ValueError(mode)
         os.environ.setdefault("HF_HUB_OFFLINE", "1")
@@ -34,7 +34,7 @@ class JointEncoder:
 
         self.mode, self.device = mode, device
         self.model = SentenceTransformer(str(model_path), device=device,
-            model_kwargs={"torch_dtype": torch.bfloat16 if device.startswith("cuda") else torch.float32,
+            model_kwargs={"torch_dtype": model_dtype or (torch.bfloat16 if device.startswith("cuda") else torch.float32),
                           "attn_implementation": "sdpa"},
             tokenizer_kwargs={"padding_side": "left"})
         # BERT uses absolute positions: left padding would change a request's
